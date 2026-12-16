@@ -33,6 +33,8 @@ fallback for other locales.
   it works; [mise](https://mise.jdx.dev) is optional and will pick the right
   version automatically if you use it.
 - **npm** `>=10`.
+- **Bash** and **jq** on `PATH` for `npm run test:unit`. The Claude review
+  tests run the workflow’s target check against synthetic pull request data.
 
 ### Setup
 

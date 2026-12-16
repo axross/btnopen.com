@@ -33,8 +33,12 @@ jobs:
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
       OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.CLAUDE_OTEL_EXPORTER_OTLP_ENDPOINT }}
       OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.CLAUDE_OTEL_EXPORTER_OTLP_HEADERS }}
+      # a short review can end before the default 60s export. the CLI
+      # does not guarantee a final flush on exit.
       OTEL_METRIC_EXPORT_INTERVAL: "10000"
       OTEL_LOGS_EXPORT_INTERVAL: "5000"
+      # Grafana rejects delta metrics after authentication. an endpoint
+      # probe can pass even when the gateway discards every sample.
       OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE: cumulative
       OTEL_RESOURCE_ATTRIBUTES: repository=btnopen,ci=github_actions,workflow=claude_review
     steps:
@@ -68,6 +72,7 @@ jobs:
         run: |
           set -euo pipefail
           for file in CLAUDE.md REVIEW.md README.md docs/index.md .claude/settings.json \
+            .claude/skills/professional-behavior/SKILL.md .claude/skills/software-development/SKILL.md \
             .claude/skills/code-review/SKILL.md .claude/skills/code-review/references/posted-review-policy.md; do
             test -f "$file" && test -s "$file" || { echo "Missing review instructions in $file" >&2; exit 1; }
           done

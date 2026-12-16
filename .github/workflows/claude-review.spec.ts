@@ -1,78 +1,173 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
-const workflowConcurrency = /^concurrency:/m;
-const workflow = readFileSync(
-	new URL("./claude-review.yaml", import.meta.url),
-	"utf8",
-).replace(/^ *#.*$/gm, "");
+interface Step {
+	id?: string;
+	uses?: string;
+	with: Record<string, string | boolean>;
+	env: Record<string, string>;
+	run?: string;
+}
+
+const { load } = createRequire(import.meta.url)("js-yaml");
+const workflow = load(
+	readFileSync(new URL("./claude-review.yaml", import.meta.url), "utf8"),
+) as {
+	on: unknown;
+	concurrency?: unknown;
+	jobs: {
+		review: {
+			if: string;
+			concurrency: unknown;
+			permissions: unknown;
+			env: Record<string, string>;
+			steps: Step[];
+		};
+	};
+};
+const job = workflow.jobs.review;
+const checkout = job.steps.find((step) => step.id === "checkout");
+const targetIndex = job.steps.findIndex((step) => step.id === "target");
+const target = job.steps[targetIndex];
+const actionIndex = job.steps.findIndex((step) =>
+	step.uses?.startsWith("anthropics/claude-code-action@"),
+);
+const action = job.steps[actionIndex];
+const shaLength = 40;
+const pull = {
+	number: 17,
+	base: { ref: "main", sha: "a".repeat(shaLength) },
+	head: { sha: "b".repeat(shaLength) },
+};
 
 function expression(path: string) {
 	return `\${{ ${path} }}`;
 }
 
+/**
+ * Run only the target check with synthetic GitHub responses and one optional absent file.
+ * @throws If the workflow has no target check.
+ */
+function verifyTarget(response: typeof pull, missing = "", curlExit = 0) {
+	if (!target?.run) {
+		throw new Error("Missing target check");
+	}
+	const script = `
+        PR_NUMBER=${pull.number} CHECKOUT_SHA=${pull.base.sha} REVIEW_BRANCH=${pull.base.ref}
+        GITHUB_API_URL=https://api.invalid GITHUB_REPOSITORY=example/repo GITHUB_OUTPUT=/dev/null
+        missing=$1 curlExit=$2
+        test() { [[ "$2" != "$missing" ]] && builtin test "$@"; }
+        curl() {
+            [[ "\${!#}" == "https://api.invalid/repos/example/repo/pulls/$PR_NUMBER" ]] || exit 1
+            cat
+            return "$curlExit"
+        }
+        ${target.run}
+    `;
+	return spawnSync(
+		"bash",
+		["-c", script, "target", missing, String(curlExit)],
+		{
+			encoding: "utf8",
+			input: JSON.stringify(response),
+			stdio: "pipe",
+		},
+	);
+}
+
 describe("Claude CI review", () => {
 	it("only lets trusted PR requests supersede a review on the same PR", () => {
-		expect(workflow).toContain("issue_comment:\n    types: [created]");
-		expect(workflow).not.toMatch(workflowConcurrency);
-		expect(workflow.replace(/\s+/g, " ")).toContain(
-			"if: >- github.event.issue.pull_request && contains(github.event.comment.body, '@claude review') && " +
-				"(github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR') " +
-				`concurrency: group: claude-review-${expression("github.event.issue.number")} cancel-in-progress: true`,
+		expect(workflow.on).toHaveProperty("issue_comment.types", ["created"]);
+		expect(workflow.concurrency).toBeUndefined();
+		expect(job.if.replace(/\s+/g, " ")).toBe(
+			"github.event.issue.pull_request && contains(github.event.comment.body, '@claude review') && " +
+				"(github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR')",
 		);
+		expect(job.concurrency).toEqual({
+			group: `claude-review-${expression("github.event.issue.number")}`,
+			"cancel-in-progress": true,
+		});
 	});
 
-	it("uses the verified default branch for checkout and configuration", () => {
-		expect(workflow).toContain(
-			`REVIEW_BRANCH: ${expression("github.event.repository.default_branch")}`,
+	it("checks the default branch before using it for configuration", () => {
+		expect(job.env.REVIEW_BRANCH).toBe(
+			expression("github.event.repository.default_branch"),
 		);
-		expect(workflow).toContain(
-			`ref: refs/heads/${expression("env.REVIEW_BRANCH")}`,
+		expect(checkout?.with).toMatchObject({
+			ref: `refs/heads/${expression("env.REVIEW_BRANCH")}`,
+			"persist-credentials": false,
+		});
+		expect(target.env.PR_NUMBER).toBe(expression("github.event.issue.number"));
+		expect(target.env.CHECKOUT_SHA).toBe(
+			expression("steps.checkout.outputs.commit"),
 		);
-		expect(workflow).toContain(
-			`base_branch: ${expression("env.REVIEW_BRANCH")}`,
-		);
-		expect(workflow).toContain(
-			`CHECKOUT_SHA: ${expression("steps.checkout.outputs.commit")}`,
-		);
-		expect(workflow).toContain(
-			".[0].number == $pr and .[0].base.ref == $branch",
-		);
-		expect(workflow).toContain(".[0].base.sha == $checkout");
-		expect(workflow).toContain(
-			`head ${expression("steps.target.outputs.head")}`,
-		);
+		expect(action?.with.base_branch).toBe(expression("env.REVIEW_BRANCH"));
+		expect(targetIndex).toBeLessThan(actionIndex);
 	});
+
+	it("publishes the verified head when the target matches", () => {
+		const result = verifyTarget(pull);
+		expect(result.status, result.stderr).toBe(0);
+		expect(result.stdout).toContain(`head=${pull.head.sha}`);
+	});
+
+	it.each([
+		["wrong PR", { ...pull, number: 18 }],
+		["wrong branch", { ...pull, base: { ...pull.base, ref: "other" } }],
+		["wrong base", { ...pull, base: { ...pull.base, sha: pull.head.sha } }],
+		["invalid head", { ...pull, head: { sha: "invalid" } }],
+	] as const)("rejects a response with %s", (_, response) => {
+		const result = verifyTarget(response);
+		expect(result.status).toBeGreaterThan(0);
+		expect(result.stderr).toContain("Cannot verify");
+	});
+
+	it("fails when the lookup fails even after returning valid data", () => {
+		const curlFailure = 22;
+		expect(verifyTarget(pull, "", curlFailure).status).toBe(curlFailure);
+	});
+
+	it.each(["professional-behavior", "software-development", "code-review"])(
+		"stops without the %s skill",
+		(skill) => {
+			const missing = `.claude/skills/${skill}/SKILL.md`;
+			const result = verifyTarget(pull, missing);
+			expect(result.status).toBeGreaterThan(0);
+			expect(result.stderr).toContain(
+				`Missing review instructions in ${missing}`,
+			);
+		},
+	);
 
 	it("limits the job token and shell grants to review operations", () => {
-		expect(workflow).toContain(
-			"permissions:\n      contents: read\n      id-token: write\n    env:",
-		);
-		expect(workflow).toContain("persist-credentials: false");
-		expect(workflow).not.toContain("github_token:");
-		expect(workflow).toContain("--permission-mode dontAsk");
-		expect(workflow.match(/--allowedTools .+/g)).toEqual([
+		expect(job.permissions).toEqual({ contents: "read", "id-token": "write" });
+		expect(action?.with).not.toHaveProperty("github_token");
+		const args = String(action?.with.claude_args);
+		expect(args).toContain("--permission-mode dontAsk");
+		expect(args.match(/--allowedTools "[^"]+"/g)).toEqual([
 			'--allowedTools "mcp__github_inline_comment__create_inline_comment,Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"',
 		]);
-		expect(workflow).toContain("Bash(gh pr comment *--body-file*)");
-		expect(workflow).toContain("Bash(gh pr comment *-F*)");
-		expect(workflow).toContain("Bash(gh pr comment *--attach*)");
+		expect(args).toContain("Bash(gh pr comment *--body-file*)");
+		expect(args).toContain("Bash(gh pr comment *-F*)");
+		expect(args).toContain("Bash(gh pr comment *--attach*)");
 	});
 
 	it("assigns the official plugin to publish synchronously on the requested PR", () => {
-		expect(workflow).toContain(
-			'plugin_marketplaces: "https://github.com/anthropics/claude-code.git"',
+		expect(action.with.plugin_marketplaces).toBe(
+			"https://github.com/anthropics/claude-code.git",
 		);
-		expect(workflow).toContain('plugins: "code-review@claude-code-plugins"');
-		expect(workflow).toContain(
-			`prompt: "/code-review:code-review https://github.com/${expression("github.repository")}/pull/${expression("github.event.issue.number")} --comment"`,
-		);
-		expect(workflow).toContain('classify_inline_comments: "false"');
-		expect(workflow).toContain("synchronously");
-		expect(workflow).toContain(
-			"CLAUDE.md, REVIEW.md and applicable Agent Skills",
-		);
-		expect(workflow).toContain("full diff");
-		expect(workflow).toContain("PR-body acceptance criterion");
+		expect(action.with.classify_inline_comments).toBe("false");
+		expect(action.with).toMatchObject({
+			plugins: "code-review@claude-code-plugins",
+			prompt: `/code-review:code-review https://github.com/${expression("github.repository")}/pull/${expression("github.event.issue.number")} --comment`,
+		});
+		const args = action?.with.claude_args;
+		expect(args).toContain(expression("steps.target.outputs.head"));
+		expect(args).toContain("synchronously");
+		expect(args).toContain("CLAUDE.md, REVIEW.md and applicable Agent Skills");
+		expect(args).toContain("full diff");
+		expect(args).toContain("PR-body acceptance criterion");
 	});
 });

@@ -321,7 +321,7 @@ them separately.
 The public pull request lookup MUST match the requested number and the
 default branch checkout before Claude starts. The Action restores configuration
 from that same branch and can fetch a newer tip. Verify the
-[reviewed revisions](../operations/development-workflow.md#verify-a-claude-ci-review)
+[reviewed revisions](../operations/development-workflow.md)
 before counting a round.
 
 Subprocess scrubbing needs bubblewrap and socat. It reduces exposure but
