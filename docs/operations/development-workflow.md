@@ -49,6 +49,10 @@ A completed round requires a successful [review job](../../.github/workflows/cla
 and identifiable [review output](../../REVIEW.md). The comment
 workflow runs from the default branch. Changes to it take effect after merge.
 
+By default, the Claude Action skips pull requests from forks even on a
+trusted request. If the job succeeds without a review, leave the round
+incomplete.
+
 Before requesting review, copy the approved criteria into **Acceptance
 criteria** in the pull request body. Record the request time and pull request
 number. Save the criteria and explicit scope with the target branch and both
