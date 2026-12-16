@@ -77,7 +77,8 @@ jobs:
           set -euo pipefail
           for file in CLAUDE.md REVIEW.md README.md docs/index.md .claude/settings.json \
             .claude/skills/professional-behavior/SKILL.md .claude/skills/software-development/SKILL.md \
-            .claude/skills/code-review/SKILL.md .claude/skills/code-review/references/posted-review-policy.md; do
+            .claude/skills/code-review/SKILL.md \
+            .claude/skills/code-review/references/{scoping,severity,review-lenses,evidence-and-reporting,tone,escalation,posted-review-policy}.md; do
             test -f "$file" && test -s "$file" || { echo "Missing review instructions in $file" >&2; exit 1; }
           done
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ && "$CHECKOUT_SHA" =~ ^[0-9a-f]{40}$ ]]

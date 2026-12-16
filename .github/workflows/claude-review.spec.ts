@@ -135,17 +135,18 @@ describe("Claude CI review", () => {
 		expect(verifyTarget(pull, "", curlFailure).status).toBe(curlFailure);
 	});
 
-	it.each(["professional-behavior", "software-development", "code-review"])(
-		"stops without the %s skill",
-		(skill) => {
-			const missing = `.claude/skills/${skill}/SKILL.md`;
-			const result = verifyTarget(pull, missing);
-			expect(result.status).toBeGreaterThan(0);
-			expect(result.stderr).toContain(
-				`Missing review instructions in ${missing}`,
-			);
-		},
-	);
+	it.each([
+		".claude/skills/professional-behavior/SKILL.md",
+		".claude/skills/software-development/SKILL.md",
+		".claude/skills/code-review/SKILL.md",
+		".claude/skills/code-review/references/scoping.md",
+	])("stops without %s", (missing) => {
+		const result = verifyTarget(pull, missing);
+		expect(result.status).toBeGreaterThan(0);
+		expect(result.stderr).toContain(
+			`Missing review instructions in ${missing}`,
+		);
+	});
 
 	it("limits the job token and shell grants to review operations", () => {
 		expect(job.permissions).toEqual({ contents: "read", "id-token": "write" });
