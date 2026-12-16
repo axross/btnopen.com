@@ -16,13 +16,13 @@ jobs:
       (github.event.comment.author_association == 'OWNER' ||
        github.event.comment.author_association == 'MEMBER' ||
        github.event.comment.author_association == 'COLLABORATOR')
-    # only jobs that pass the gate can cancel a review, so unrelated
+    # Only jobs that pass the gate can cancel a review, so unrelated
     # comments on the same PR cannot interrupt it.
     concurrency:
       group: claude-review-${{ github.event.issue.number }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
-    # turn counts vary even on small diffs. the timeout bounds review
+    # Turn counts vary even on small diffs. The timeout bounds review
     # duration while the high turn cap guards against loops.
     timeout-minutes: 30
     permissions:
@@ -37,17 +37,17 @@ jobs:
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
       OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.CLAUDE_OTEL_EXPORTER_OTLP_ENDPOINT }}
       OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.CLAUDE_OTEL_EXPORTER_OTLP_HEADERS }}
-      # a short review can end before the default 60s export. the CLI
+      # A short review can end before the default 60s export. The CLI
       # does not guarantee a final flush on exit.
       OTEL_METRIC_EXPORT_INTERVAL: "10000"
       OTEL_LOGS_EXPORT_INTERVAL: "5000"
-      # Grafana rejects delta metrics after authentication. an endpoint
+      # Grafana rejects delta metrics after authentication. An endpoint
       # probe can pass even when the gateway discards every sample.
       OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE: cumulative
       OTEL_RESOURCE_ATTRIBUTES: repository=btnopen,ci=github_actions,workflow=claude_review
     steps:
-      # with the scrub set, Claude Code refuses to start without bubblewrap, and
-      # every Bash call fails without socat. the action installs them only when
+      # With the scrub set, Claude Code refuses to start without bubblewrap, and
+      # every Bash call fails without socat. The action installs them only when
       # allowed_non_write_users is set, so this step fails the job instead.
       - name: Install Subprocess Isolation Dependencies
         run: |
@@ -66,7 +66,7 @@ jobs:
           ref: refs/heads/${{ env.REVIEW_BRANCH }}
           persist-credentials: false
 
-      # issue_comment omits the merge target. this public lookup needs no
+      # issue_comment omits the merge target. This public lookup needs no
       # additional token permissions.
       - name: Verify the pull request target
         id: target
@@ -92,7 +92,7 @@ jobs:
               end' | tee -a "$GITHUB_OUTPUT"
           echo "PR $PR_NUMBER target $REVIEW_BRANCH base $CHECKOUT_SHA"
 
-      # the checkout sets repository-only attributes. an external --settings
+      # The checkout sets repository-only attributes. An external --settings
       # file survives config restoration and keeps the CI tags when exporting.
       - name: Write the review session's telemetry settings
         run: |
@@ -110,14 +110,14 @@ jobs:
         with:
           base_branch: ${{ env.REVIEW_BRANCH }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # deferred classification would hide inline failures until the session ends.
+          # Deferred classification would hide inline failures until the session ends.
           classify_inline_comments: "false"
           plugin_marketplaces: "https://github.com/anthropics/claude-code.git"
           plugins: "code-review@claude-code-plugins"
           prompt: "/code-review:code-review https://github.com/${{ github.repository }}/pull/${{ github.event.issue.number }} --comment"
-          # the synchronous review reads criteria from the PR body and uses
-          # local read tools for trusted context. direct gh commands cover PR
-          # inspection and comments, and MCP posts inline. report missing
+          # The synchronous review reads criteria from the PR body and uses
+          # local read tools for trusted context. Direct gh commands cover PR
+          # inspection and comments, and MCP posts inline. Report missing
           # context instead of granting compound shell commands.
           claude_args: >-
             --append-system-prompt "Follow the trusted merge target's CLAUDE.md, REVIEW.md and applicable Agent Skills.

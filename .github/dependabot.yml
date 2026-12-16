@@ -21,8 +21,8 @@
 
 version: 2
 updates:
-  # group the small set of Actions to limit review noise. Claude review
-  # uses a release tag under docs/conventions/security.md. the marketplace
+  # Group the small set of Actions to limit review noise. Claude review
+  # uses a release tag under docs/conventions/security.md. The marketplace
   # plugin sits outside Dependabot's github-actions ecosystem.
   - package-ecosystem: github-actions
     directory: /
