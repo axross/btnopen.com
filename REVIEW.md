@@ -50,8 +50,8 @@ findings without a usable anchor and explain why each cannot go inline.
 For each failed or unconfirmed inline, post the finding and intended
 location there and explain the delivery problem. Check delivery before retrying to avoid
 duplicates. Missing required scope or uncertain delivery leaves the round
-[incomplete](docs/operations/development-workflow.md)
-even if other posts succeed.
+incomplete even if other posts succeed. See
+[how to verify a Claude CI review](docs/operations/development-workflow.md).
 
 ## Severity Vocabulary for Posted Reviews
 

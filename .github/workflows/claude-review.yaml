@@ -16,10 +16,14 @@ jobs:
       (github.event.comment.author_association == 'OWNER' ||
        github.event.comment.author_association == 'MEMBER' ||
        github.event.comment.author_association == 'COLLABORATOR')
+    # only jobs that pass the gate can cancel a review, so unrelated
+    # comments on the same PR cannot interrupt it.
     concurrency:
       group: claude-review-${{ github.event.issue.number }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
+    # turn counts vary even on small diffs. the timeout bounds review
+    # duration while the high turn cap guards against loops.
     timeout-minutes: 30
     permissions:
       contents: read

@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 interface Step {
@@ -56,7 +58,7 @@ function verifyTarget(response: typeof pull, missing = "", curlExit = 0) {
 	}
 	const script = `
         PR_NUMBER=${pull.number} CHECKOUT_SHA=${pull.base.sha} REVIEW_BRANCH=${pull.base.ref}
-        GITHUB_API_URL=https://api.invalid GITHUB_REPOSITORY=example/repo GITHUB_OUTPUT=/dev/null
+        GITHUB_API_URL=https://api.invalid GITHUB_REPOSITORY=example/repo GITHUB_OUTPUT=$3
         missing=$1 curlExit=$2
         test() { [[ "$2" != "$missing" ]] && builtin test "$@"; }
         curl() {
@@ -66,15 +68,19 @@ function verifyTarget(response: typeof pull, missing = "", curlExit = 0) {
         }
         ${target.run}
     `;
-	return spawnSync(
-		"bash",
-		["-c", script, "target", missing, String(curlExit)],
-		{
-			encoding: "utf8",
-			input: JSON.stringify(response),
-			stdio: "pipe",
-		},
-	);
+	const directory = mkdtempSync(join(tmpdir(), "claude-review-"));
+	try {
+		const output = join(directory, "output");
+		writeFileSync(output, "");
+		const { status, stderr } = spawnSync(
+			"bash",
+			["-c", script, "target", missing, String(curlExit), output],
+			{ encoding: "utf8", input: JSON.stringify(response) },
+		);
+		return { status, stderr, output: readFileSync(output, "utf8") };
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
 }
 
 describe("Claude CI review", () => {
@@ -110,7 +116,7 @@ describe("Claude CI review", () => {
 	it("publishes the verified head when the target matches", () => {
 		const result = verifyTarget(pull);
 		expect(result.status, result.stderr).toBe(0);
-		expect(result.stdout).toContain(`head=${pull.head.sha}`);
+		expect(result.output.trim()).toBe(`head=${pull.head.sha}`);
 	});
 
 	it.each([

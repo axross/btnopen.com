@@ -306,9 +306,10 @@ checks the colocated TypeScript tests but skips workflow YAML.
 ### How Claude CI uses the trusted target
 
 Only [Claude review](../../.github/workflows/claude-review.yaml) MAY use
-a release tag for `anthropics/claude-code-action`. The tag can move and the
-official marketplace plugin can change independently. Neither dependency
-is locked. Review updates to both for changes in tool access and publication.
+a [release tag for `anthropics/claude-code-action`](../decisions/2026-12-16-use-a-release-tag-for-the-claude-review-action.md).
+The tag can move and the official marketplace plugin can change independently.
+Neither dependency is locked. Review updates to both for changes in tool
+access and publication.
 
 The maintainer installs the Claude GitHub App and sets the
 `CLAUDE_CODE_OAUTH_TOKEN` repository secret. The job needs only `contents: read`
