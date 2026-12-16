@@ -262,9 +262,8 @@ the sanitization keeps one definition to audit.
 ## CI Workflow Supply Chain
 
 A `uses:` entry is someone else's code running in a job that holds this
-repository's tokens. Six distinct actions are referenced across
-`.github/workflows/`; the two third-party ones are pinned to a commit SHA, and
-GitHub's own `actions/*` are deliberately not.
+repository's tokens. Third-party actions use commit SHAs except for the
+Claude review Action. GitHub's own actions use major tags.
 
 The exposure is per **job**, not per repository. `peter-evans/create-pull-request`
 runs in `check-and-deploy.yaml`'s `e2e-tests` job, whose `GITHUB_TOKEN` carries
@@ -301,10 +300,34 @@ oversight. GitHub's immutable releases MUST NOT be assumed to make a tag
 reference safe: they protect the tag cut for a release, never a floating
 `v1`-style alias, which the upstream owner repoints on every release.
 
-`npm run lint` MUST NOT be relied on to check anything under `.github/`. Biome's
-`files.ignoreUnknown` leaves the directory unprocessed — `biome check .github/`
-reports zero files — so a YAML error there survives a green lint. Parse the file
-explicitly instead.
+Parse each changed YAML file under `.github/` explicitly. `npm run lint`
+checks the colocated TypeScript tests but skips workflow YAML.
+
+### How Claude CI uses the trusted target
+
+Only [Claude review](../../.github/workflows/claude-review.yaml) MAY use
+a release tag for `anthropics/claude-code-action`. The tag can move and the
+official marketplace plugin can change independently. Neither dependency
+is locked. Review updates to both for changes in tool access and publication.
+
+The maintainer installs the Claude GitHub App and sets the
+`CLAUDE_CODE_OAUTH_TOKEN` repository secret. The job needs only `contents: read`
+for checkout and `id-token: write` for the App exchange via OpenID Connect.
+Checkout MUST leave no credential. The Action obtains a separate App token
+without a `github_token` override and can configure Git with it. The job
+permissions do not limit that token. Keep App permissions minimal and check
+them separately.
+
+The public pull request lookup MUST match the requested number and the
+default branch checkout before Claude starts. The Action restores configuration
+from that same branch and can fetch a newer tip. Verify the
+[reviewed revisions](../operations/development-workflow.md#verify-a-claude-ci-review)
+before counting a round.
+
+Subprocess scrubbing needs bubblewrap and socat. It reduces exposure but
+leaves GitHub credentials available to `gh`. Tool restrictions and prompts
+cannot confine those credentials to one pull request or guarantee that
+injected instructions fail. The review job MUST never run pull request code.
 
 ## Dependencies
 

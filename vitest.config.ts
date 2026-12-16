@@ -31,11 +31,12 @@ export default defineConfig({
 	test: {
 		clearMocks: true,
 		environment: "node",
-		// anchored to the three directories that hold colocated specs: it keeps
+		// anchored to the directories that hold colocated specs: it keeps
 		// build output out of discovery, which Vitest 4 no longer excludes by
 		// default, and keeps the Playwright suite's `*.test.ts` files under `e2e/`
 		// out of this runner entirely
 		include: [
+			".github/workflows/*.spec.ts",
 			"payload/**/*.spec.ts",
 			"app/**/*.spec.ts",
 			"shared/**/*.spec.ts",

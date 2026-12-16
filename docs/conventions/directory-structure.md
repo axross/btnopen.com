@@ -253,9 +253,9 @@ instrumentation, Sentry config, or logger setup, and
 `playwright.config.ts`, or files under `e2e/`. The CI supply-chain section of
 [security.md](./security.md) MUST be consulted before adding or changing a
 `uses:` entry under `.github/workflows/`, or an ecosystem in
-`.github/dependabot.yml`: a third-party action is pinned to a commit SHA here,
-the pin has a specific shape, and `npm run lint` checks nothing in that
-directory.
+`.github/dependabot.yml`. That section defines the Claude review exception to
+third-party SHA pinning. Parse workflow YAML explicitly because lint alone
+does not validate it.
 
 Generated outputs MUST be treated as non-source unless the task explicitly
 concerns generation, and MUST NOT be reviewed for code style: `.next/`,

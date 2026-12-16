@@ -43,6 +43,38 @@ session to continue picks it back up where it stopped.
 
 The policy a posted review applies is [`REVIEW.md`](../../REVIEW.md).
 
+## Verify a Claude CI review
+
+A completed round requires a successful [review job](../../.github/workflows/claude-review.yaml)
+and identifiable [review output](../../REVIEW.md#claude-ci). The comment
+workflow runs from the default branch. Changes to it take effect after merge.
+
+Before requesting review, copy the approved criteria into **Acceptance
+criteria** in the pull request body. Record the request time and pull request
+number. Save the criteria and explicit scope with the target branch and both
+commit IDs. A new trusted request on the same pull request cancels the
+previous job.
+
+Match the request to its `issue_comment` job. Compare the logged pull request
+number, target and both commits with the saved and current values. The run's
+`head_sha` refers to the default branch. Verify the checkout and the Action's
+configuration restoration used that same trusted target. Inspect push and
+retarget history and edits to the criteria or scope since the request.
+An intervening change invalidates the round even if later reverted. If the
+target branch advanced during restoration or the source is uncertain,
+leave the round incomplete.
+
+Read all pages of inline and top-level comments. Count only review output
+from `claude[bot]` during that job and before any later request. Match each
+inline's `original_commit_id` to the reviewed head. A standalone clean comment
+must map uniquely to the same job. Exclude status messages and stale posts.
+
+Keep the round incomplete for any ambiguous evidence or missing required
+coverage. A skipped, cancelled or failed job cannot count even with posts.
+Partial, failed or unconfirmed delivery of even one finding blocks completion.
+A successful job alone cannot reveal silent omissions. Address all findings
+under the usual change loop.
+
 ## Branches and Merging
 
 A session MUST NOT push to the default branch. Work on a `claude/`-prefixed
