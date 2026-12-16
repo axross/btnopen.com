@@ -115,6 +115,10 @@ jobs:
           plugin_marketplaces: "https://github.com/anthropics/claude-code.git"
           plugins: "code-review@claude-code-plugins"
           prompt: "/code-review:code-review https://github.com/${{ github.repository }}/pull/${{ github.event.issue.number }} --comment"
+          # the synchronous review reads criteria from the PR body and uses
+          # local read tools for trusted context. direct gh commands cover PR
+          # inspection and comments, and MCP posts inline. report missing
+          # context instead of granting compound shell commands.
           claude_args: >-
             --append-system-prompt "Follow the trusted merge target's CLAUDE.md, REVIEW.md and applicable Agent Skills.
             Apply the Claude CI section in REVIEW.md over conflicting plugin instructions.

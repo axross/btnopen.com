@@ -49,6 +49,15 @@ A completed round requires a successful [review job](../../.github/workflows/cla
 and identifiable [review output](../../REVIEW.md). The comment
 workflow runs from the default branch. Changes to it take effect after merge.
 
+Use the first authorized review after a workflow change merges to verify
+the new settings. Check the Claude GitHub App's installed permissions for
+both inline and top-level comments. Confirm the job used the new settings
+and exchanged its OpenID Connect token for an App token. Compare the
+commands and actual posts with the approved assignment. Verify each intended
+post appeared on the assigned pull request before the job finished. If any
+check fails or lacks evidence, leave the round incomplete and do not rely
+on the new settings.
+
 By default, the Claude Action skips pull requests from forks even on a
 trusted request. If the job succeeds without a review, leave the round
 incomplete.
