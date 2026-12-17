@@ -289,9 +289,9 @@ re-lock and read a lockfile diff is in
 [../operations/workflow-lockfile.md](../operations/workflow-lockfile.md).
 
 - A reference to an action in another repository MUST name a major tag
-  (`actions/checkout@v7`), or the floating ref the action's README documents:
-  `anthropics/claude-code-action@v1`, and `github/gh-actions-lock@verify/v0.5.1`,
-  the full tag the vendor documents because its plain release tag still
+  (`actions/checkout@v7`, `anthropics/claude-code-action@v1`), or the exact ref
+  the vendor documents where a major tag would run the wrong release:
+  `github/gh-actions-lock@verify/v0.5.1`, because its plain release tag still
   defaults to the previous release.
 - A reference MUST NOT name a commit SHA. The lockfile fixes the commit, and a
   SHA in a workflow is one no re-lock moves.

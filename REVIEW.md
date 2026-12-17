@@ -125,7 +125,8 @@ only; internal self-review triage still flags these findings.
   and the workflow lockfile check (`gh actions-lock --verify`) in the Actions
   Merge Checks workflow
   ([`actions-merge-checks.yaml`](.github/workflows/actions-merge-checks.yaml)),
-  which runs only on changes under `.github/workflows/` or `.github/actions/`.
+  which runs only on changes under `.github/workflows/` or `.github/actions/`
+  and which no branch protection makes required.
 - Lockfiles and generated files (including Playwright snapshot files under
   `e2e/**/__snapshots__/`, which CI regenerates).
 

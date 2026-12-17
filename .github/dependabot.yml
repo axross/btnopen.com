@@ -2,7 +2,7 @@
 # workflow names; the commit each tag runs is fixed by
 # .github/workflows/actions.lock, which GitHub documents Dependabot
 # regenerating in the same pull request, so the lockfile diff arrives with the
-# bump. Moves within a major tag arrive through the weekly relock, not here
+# bump. Moves within a major tag arrive by re-locking, not here
 # (docs/operations/workflow-lockfile.md).
 #
 # NOT covered here, deliberately:

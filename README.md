@@ -81,7 +81,7 @@ contributors and agents alike. `package.json` pins Node.js `>=24.0.0` and npm
 | `npx payload generate:types` | Regenerates `payload/types.ts` from the resolved Payload config. Invoked directly rather than through an npm script. | After changing a Payload collection, global, or field. |
 | `gh actions-lock --no-narrow <workflow path>...` | Records in `.github/workflows/actions.lock` the commit each action reference of the named workflows resolves to, keeping their major tags. | After adding or changing a `uses:` line under `.github/workflows/` or `.github/actions/`; see [docs/operations/workflow-lockfile.md](docs/operations/workflow-lockfile.md). |
 | `gh actions-lock --relock --no-onboard --no-narrow` | Advances every major tag that moved upstream to its new commit in the lockfile. | When re-locking moved tags, on its own branch. |
-| `gh actions-lock --verify` | Checks that every workflow agrees with the lockfile. CI runs it as **Actions Merge Checks** on changes under `.github/`. | After any change under `.github/workflows/` or `.github/actions/`. |
+| `gh actions-lock --verify` | Checks that every workflow agrees with the lockfile. CI runs it as **Actions Merge Checks** on changes under `.github/workflows/` or `.github/actions/`. | After any change under `.github/workflows/` or `.github/actions/`. |
 | `npm run migrate:status` | Shows the Payload migration status. | When investigating migration drift. |
 | `npm run migrate:create` | Creates a migration after a schema change. | Immediately after changing a Payload collection schema. |
 | `npm run migrate:up` | Applies pending migrations to the selected database. | Locally, before testing a schema change. |
