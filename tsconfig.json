@@ -32,6 +32,7 @@
 		"**/*.tsx",
 		".github/workflows/*.spec.ts",
 		".github/actions/*/*.spec.ts",
+		".github/scripts/*.spec.ts",
 		".next/types/**/*.ts",
 		".next/dev/types/**/*.ts",
 		"**/*.mts"
