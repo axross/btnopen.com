@@ -21,12 +21,9 @@
 
 version: 2
 updates:
-  # Keeps the two SHA-pinned third-party actions current. Everything is grouped
-  # into a single pull request: the set is six entries, four of which are
-  # GitHub's own, so splitting them would produce noise rather than isolation.
-  # `ci` is this project's Conventional Commits type for CI/CD configuration,
-  # and `include: scope` makes the header read `ci(deps): bump ...`, which is a
-  # valid header for a squash-merge subject.
+  # Group the small set of Actions to limit review noise. Claude review
+  # uses a release tag under docs/conventions/security.md. The marketplace
+  # plugin sits outside Dependabot's github-actions ecosystem.
   - package-ecosystem: github-actions
     directory: /
     schedule:

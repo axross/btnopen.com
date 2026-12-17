@@ -43,6 +43,54 @@ session to continue picks it back up where it stopped.
 
 The policy a posted review applies is [`REVIEW.md`](../../REVIEW.md).
 
+## Verify a Claude CI review
+
+A completed round requires a successful [review job](../../.github/workflows/claude-review.yaml)
+and identifiable [review output](../../REVIEW.md). The comment
+workflow runs from the default branch. Changes to it take effect after merge.
+
+Use the first authorized review after a workflow change merges to verify
+the new settings. Check the Claude GitHub App's installed permissions for
+both inline and top-level comments. Confirm the job used the new settings
+and exchanged its OpenID Connect token for an App token. Compare the
+commands and actual posts with the approved assignment. Verify each intended
+post appeared on the assigned pull request before the job finished. If any
+check fails or lacks evidence, leave the round incomplete and do not rely
+on the new settings.
+
+By default, the Claude Action skips pull requests from forks even on a
+trusted request. If the job succeeds without a review, leave the round
+incomplete.
+
+Before requesting review, copy the approved criteria into **Acceptance
+criteria** in the pull request body. Record the request time and pull request
+number. Save the criteria and explicit scope with the target branch and both
+commit IDs. A new trusted request on the same pull request cancels the
+previous job.
+
+Match the request to its `issue_comment` job. Check the logged pull
+request number and target against the request. Compare both logged commits
+with the saved and current values. The run's
+`head_sha` refers to the default branch. Verify the checkout and the Action's
+configuration restoration used that same trusted target. Check the history
+for pushes and retargets since the request. Inspect edits to the criteria
+and required scope.
+An intervening change invalidates the round even if later reverted. If the
+target branch advanced during restoration or the source is uncertain,
+leave the round incomplete.
+
+Read all pages of inline and top-level comments. Count only review output
+from `claude[bot]` during that job and before any later request. Match each
+inline's `original_commit_id` to the reviewed head. A standalone clean comment
+must map uniquely to the same job. Exclude status messages and stale posts.
+
+Keep the round incomplete for any ambiguous evidence or missing required
+coverage. Only a successful job counts, even when another job left posts.
+Require confirmed delivery of every finding. A failed or unconfirmed
+inline blocks completion even if the remaining findings reached the thread.
+A successful job alone cannot reveal silent omissions. Address all findings
+under the usual change loop.
+
 ## Branches and Merging
 
 A session MUST NOT push to the default branch. Work on a `claude/`-prefixed

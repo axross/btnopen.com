@@ -30,6 +30,7 @@
 		"next-env.d.ts",
 		"**/*.ts",
 		"**/*.tsx",
+		".github/workflows/*.spec.ts",
 		".next/types/**/*.ts",
 		".next/dev/types/**/*.ts",
 		"**/*.mts"
