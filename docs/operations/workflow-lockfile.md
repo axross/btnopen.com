@@ -204,8 +204,10 @@ and write, beside the read-only **Metadata** every such token carries, and
 nothing else. Because `main` has no branch protection, such a
 token could also push to `main`; it reaches only the `propose` job's one script
 step, in a job that runs no third-party action. A pull request it opens starts
-Merge Checks and Actions Merge Checks as one a person pushes does, and its
-lockfile diff is read like any other.
+Merge Checks, Actions Merge Checks and Preview Deploy as one a person pushes
+does. So the moved commits of `actions/*` run in Preview Deploy beside the
+Vercel and Turso credentials before anyone reads the diff; no third-party action
+runs there. Its lockfile diff is read like any other before it merges.
 
 ### Schedule and manual runs
 

@@ -110,7 +110,8 @@ if git diff --cached --quiet; then
   ci_set_output outcome nothing
   exit 0
 fi
-git commit --quiet -m "$title" -m "Relocked with gh actions-lock --relock --no-onboard --no-narrow on ${base_branch} at ${source_commit}."
+base_label=$(relock_sanitized_base "$base_branch")
+git commit --quiet -m "$title" -m "Relocked with gh actions-lock --relock --no-onboard --no-narrow on ${base_label} at ${source_commit}."
 
 # the token goes through gh's credential helper, which reads GH_TOKEN. the empty
 # helper first clears any other helper the runner configured.
@@ -120,7 +121,7 @@ git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
 {
   echo "## Summary"
   echo
-  echo "The [Actions Relock]($server/$repository/actions/workflows/actions-relock.yaml) workflow ran \`gh actions-lock --relock --no-onboard --no-narrow\` on \`${base_branch}\` at \`${source_commit}\`. Each floating reference that moved upstream now resolves to a different commit in \`.github/workflows/actions.lock\`, and that commit is what the workflows run after this merges."
+  echo "The [Actions Relock]($server/$repository/actions/workflows/actions-relock.yaml) workflow ran \`gh actions-lock --relock --no-onboard --no-narrow\` on \`${base_label}\` at \`${source_commit}\`. Each floating reference that moved upstream now resolves to a different commit in \`.github/workflows/actions.lock\`, and that commit is what the workflows run after this merges."
   echo
   echo "## Changed entries"
   echo
@@ -129,7 +130,7 @@ git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
   echo "## Before merging"
   echo
   echo "- Read the compare for each entry as [Reading a lockfile diff]($server/$repository/blob/$source_commit/$lockfile_document#$reading_anchor) sets out. An advance of \`anthropics/claude-code-action\` is also read for changes in tool access and publication, and an advance of an action in a job that holds a write token or a secret, such as \`peter-evans/create-pull-request\`, that changes how the action handles that token goes to the maintainer before it merges."
-  echo "- Merge Checks and Actions Merge Checks run on this pull request, because a person's token opened it."
+  echo "- Merge Checks, Actions Merge Checks and Preview Deploy run on this pull request, because a person's token opened it. The moved commits of \`actions/*\` therefore run in Preview Deploy beside the Vercel and Turso credentials before this diff is read; a change to a third-party action does not, because no third-party action runs there."
   echo "- The workflow force-pushes \`${proposal_branch}\` on every run, so the next run replaces this branch and updates this pull request."
 } > "$work_dir/body.md"
 

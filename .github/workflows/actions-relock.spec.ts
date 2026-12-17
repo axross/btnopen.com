@@ -66,9 +66,11 @@ const expectedPermissions: Record<
 
 const secretExpression = expression("secrets.ACTIONS_RELOCK_GITHUB_TOKEN");
 const proposeAction = "$/.github/actions/propose-actions-relock";
-// the jobs that hold a write token or the secret
+// the jobs that hold a write token or the secret. github/gh-actions-lock is
+// third-party code here, like any action outside actions/*, so it is not allowed
+// in them
 const firstPartyJobs = ["propose", "report"];
-const firstPartyUses = /^(actions|github)\/[^/@]+@|^\$\/\.github\/actions\//;
+const firstPartyUses = /^actions\/[^/@]+@|^\$\/\.github\/actions\//;
 const missingPath = /^missing /;
 
 function permissionViolations(
@@ -179,7 +181,7 @@ describe("the lockfile workflows", () => {
 		},
 	);
 
-	it("runs only GitHub's actions and this repository's composites in the jobs that hold a write token or the secret", () => {
+	it("runs only actions/* and this repository's composites in the jobs that hold a write token or the secret", () => {
 		expect(thirdPartyViolations(relock)).toEqual([]);
 	});
 });
@@ -230,6 +232,17 @@ describe("the lockfile workflow checks", () => {
 
 		expect(secretViolations("actions-relock", changed)).toEqual([
 			expect.stringMatching(missingPath),
+		]);
+	});
+
+	it("reject the lockfile tool's action in the propose job", () => {
+		const changed = structuredClone(relock);
+		changed.jobs.propose.steps?.push({
+			uses: "github/gh-actions-lock@verify/v0.5.1",
+		});
+
+		expect(thirdPartyViolations(changed)).toEqual([
+			"propose runs github/gh-actions-lock@verify/v0.5.1",
 		]);
 	});
 
