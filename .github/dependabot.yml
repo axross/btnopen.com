@@ -1,8 +1,9 @@
-# Dependabot version updates. This exists to carry the standing cost of the
-# SHA-pinned third-party actions in .github/workflows/: a pin stops receiving
-# upstream fixes until someone bumps it, and a stale pin is its own hazard.
-# Dependabot updates a pinned SHA and its trailing `# vX.Y.Z` comment together,
-# so the readable version never drifts from what actually runs.
+# Dependabot version updates. For GitHub Actions this raises the major tag a
+# workflow names; the commit each tag runs is fixed by
+# .github/workflows/actions.lock, which GitHub documents Dependabot
+# regenerating in the same pull request, so the lockfile diff arrives with the
+# bump. Moves within a major tag arrive through the weekly relock, not here
+# (docs/operations/workflow-lockfile.md).
 #
 # NOT covered here, deliberately:
 #   - Dependabot SECURITY updates, which fix advisories from the dependency
@@ -21,11 +22,14 @@
 
 version: 2
 updates:
-  # Group the small set of Actions to limit review noise. Claude review
-  # uses a release tag under docs/conventions/security.md. The marketplace
-  # plugin sits outside Dependabot's github-actions ecosystem.
+  # Group the small set of Actions to limit review noise. Whether the glob
+  # makes Dependabot read a nested .github/actions/<name>/action.yml is
+  # unverified, so references in composite actions are also checked by hand.
+  # The marketplace plugin Claude review installs sits outside this ecosystem.
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: monthly
     commit-message:

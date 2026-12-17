@@ -1,0 +1,43 @@
+name: Actions Merge Checks
+
+# Checks that .github/workflows/actions.lock agrees with every workflow and
+# with every composite action under .github/actions/ that a workflow reaches.
+# It runs only when one of those paths changes, so an unrelated pull request
+# never starts it, and a tag that moves upstream never fails one. It is
+# advisory: no branch protection makes it required. How the lockfile is kept
+# up to date is in docs/operations/workflow-lockfile.md.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/**
+      - .github/actions/**
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/**
+      - .github/actions/**
+
+# Same policy as merge-checks.yaml: cancel superseded runs on pull request refs
+# only, so every merged commit on main is verified to completion.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify Workflow Lockfile
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify Lockfile
+        uses: $/.github/actions/verify-actions-lock
