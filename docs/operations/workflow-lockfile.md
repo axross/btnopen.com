@@ -51,8 +51,12 @@ not install it, so these procedures run on a maintainer's machine.
 tool keeps in step: the `uses:` line of
 [`verify-actions-lock/action.yml`](../../.github/actions/verify-actions-lock/action.yml)
 and the constant in its spec, the install command in the
-[README](../../README.md) and on this page, and `actions.lock`. A bump changes
-all of them together; search the repository for the old tag before finishing.
+[README](../../README.md), the vendor-documented ref in
+[../conventions/security.md](../conventions/security.md), the install command
+and the verify workflow's description on this page, and `actions.lock`. A bump
+changes all of them together; search the repository for the old tag before
+finishing. A Dependabot bump of the composite alone fails `npm run test:unit`
+on the spec's constant until the rest follow in the same pull request.
 
 ### Reading a lockfile diff
 

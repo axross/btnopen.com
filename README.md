@@ -35,8 +35,8 @@ fallback for other locales.
 - **npm** `>=10`.
 - **Bash** and **jq** on `PATH` for `npm run test:unit`. The Claude review
   tests run the workflow’s target check against synthetic pull request data.
-- The **GitHub CLI** with the lockfile extension, only to change a GitHub
-  Actions reference:
+- The **GitHub CLI** with the lockfile extension, only to change or verify
+  anything under `.github/workflows/` or `.github/actions/`:
   `gh extension install github/gh-actions-lock --pin v0.5.1`.
 
 ### Setup
