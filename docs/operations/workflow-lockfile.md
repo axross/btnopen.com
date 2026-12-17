@@ -18,8 +18,8 @@ entries keyed by commit, such as `oven-sh/setup-bun` under
 `anthropics/claude-code-action@v1`.
 
 The runner reads the lockfile at "Set up job", which prints "Using locked action
-versions from the workflow's lockfile" when it applies, and rejects a reference
-that has no entry. That the locked commit is what runs after a tag moves rests
+versions from the workflow's lockfile" when it applies and, for a workflow that
+has entries, rejects a reference that has none. That the locked commit is what runs after a tag moves rests
 on GitHub's documentation
 ([Workflow dependency lockfiles](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles)),
 not on an observation made here.
@@ -33,17 +33,21 @@ not install it, so these procedures run on a maintainer's machine.
 1. **Add or bump a reference.** Edit the `uses:` line, then run
    `gh actions-lock --no-narrow <workflow path>...` with the path of every
    workflow that reaches it, through a composite action included. Without
-   `--no-narrow` the tool rewrites a major tag to the highest full release tag.
+   `--no-narrow` the tool rewrites a newly locked major tag to the highest full
+   release tag.
    Without paths it onboards every workflow.
 2. **Add a workflow.** Lock it in the same change. A workflow with no entry fails
    `--verify` and runs unlocked.
-3. **Edit a composite action.** The same change MUST re-lock every workflow that
+3. **Remove or rename a workflow.** Run `gh actions-lock --no-narrow` without
+   paths in the same change: only a full-directory run prunes the old entry, and
+   `--verify` fails on the stale one.
+4. **Edit a composite action.** The same change MUST re-lock every workflow that
    calls it, with the path-scoped command above.
-4. **Re-lock moved refs.** `gh actions-lock --relock --no-onboard --no-narrow`
+5. **Re-lock moved refs.** `gh actions-lock --relock --no-onboard --no-narrow`
    advances every major tag that moved upstream to its new commit, onboards no
    workflow, and narrows no tag. Commit the result on its own branch so its diff
    is read as one change.
-5. **Check.** `gh actions-lock --verify` exits 0 when every workflow agrees with
+6. **Check.** `gh actions-lock --verify` exits 0 when every workflow agrees with
    the lockfile. [Actions Merge Checks](#the-verify-workflow) runs the same check
    on every change under `.github/workflows/` or `.github/actions/`.
 
@@ -103,6 +107,8 @@ checked by hand from time to time.
   action downloads its own release binary and checks it against the checksum
   list in the action before running it.
 - **A reusable-workflow call** (`uses:` on a job). The repository makes none.
+- **Container images** (`container:`, `services:`, `docker://`). The repository
+  uses none.
 - **Everything outside `.github/`**: npm packages are held by
   `package-lock.json`.
 
