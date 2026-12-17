@@ -195,10 +195,19 @@ production's, and the whole prefix can be deleted at teardown.
 populates a **Preview**'s empty database on first boot, and which local
 development and the end-to-end suite also use.
 
+## Workflow Lockfile
+
+**Workflow Lockfile** — `.github/workflows/actions.lock`, the generated record of
+the commit each GitHub Actions reference in a workflow resolved to. It is not
+the skills lockfile, `skills-lock.json`, which pins the **Installed Skill**s.
+
+**Re-lock** — regenerating the **Workflow Lockfile** so that each major tag that
+moved upstream records its new commit, in a diff that is read before it merges.
+
 ## Agent Skills
 
 **Installed Skill** — a capability copied into this repository from the shared
-skill library and pinned by the lockfile. Every skill here is one; editing an
+skill library and pinned by the skills lockfile. Every skill here is one; editing an
 installed copy is pointless because the next install discards it.
 
 **Deviation** — a rule this repository deliberately does not follow, where an

@@ -1,0 +1,10 @@
+name: Verify Actions Lock
+description: >-
+  Verifies the workflow lockfile .github/workflows/actions.lock against every workflow with the locked
+  github/gh-actions-lock verify action, unscoped. The caller must have checked out the repository.
+
+runs:
+  using: composite
+  steps:
+    - name: Verify Lockfile
+      uses: github/gh-actions-lock@verify/v0.5.1

@@ -37,6 +37,7 @@ export default defineConfig({
 		// out of this runner entirely
 		include: [
 			".github/workflows/*.spec.ts",
+			".github/actions/*/*.spec.ts",
 			"payload/**/*.spec.ts",
 			"app/**/*.spec.ts",
 			"shared/**/*.spec.ts",

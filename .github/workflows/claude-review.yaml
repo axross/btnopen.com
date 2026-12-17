@@ -106,7 +106,7 @@ jobs:
           JSON
 
       - name: Claude Review
-        uses: anthropics/claude-code-action@v1.0.298
+        uses: anthropics/claude-code-action@v1
         with:
           base_branch: ${{ env.REVIEW_BRANCH }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
