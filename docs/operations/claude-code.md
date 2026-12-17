@@ -16,6 +16,13 @@ copies `settings.local-example.json` to `settings.local.json`, so the quality
 hooks below are enabled automatically in the cloud. The hook is gated to the
 remote environment and does nothing locally.
 
+The hook does not install the `gh-actions-lock` extension, so the lockfile
+procedures in [workflow-lockfile.md](./workflow-lockfile.md) run on a
+maintainer's machine rather than in a cloud session. `npm run test:unit`, which
+the quality hooks below run, also runs the shell tests under `.github/`, and
+those need `bash`, `git`, `jq`, `awk`, `join`, `cksum`, and `shasum` or
+`sha256sum` on the `PATH`; the hook installs none of them.
+
 That same `.claude/settings.json` sets the default reasoning effort level and the
 telemetry resource attributes described below.
 

@@ -3,7 +3,8 @@
 How the GitHub Actions lockfile,
 [`.github/workflows/actions.lock`](../../.github/workflows/actions.lock), is kept
 in step with the workflows: adding or bumping a reference, re-locking a moved
-tag, reading a lockfile diff, and what the lockfile leaves unlocked. The rule it
+tag, reading a lockfile diff, what the lockfile leaves unlocked, and the two
+workflows that check it. The rule it
 serves is the CI supply-chain section of
 [../conventions/security.md](../conventions/security.md).
 
@@ -43,10 +44,12 @@ not install it, so these procedures run on a maintainer's machine.
    `--verify` fails on the stale one.
 4. **Edit a composite action.** The same change MUST re-lock every workflow that
    calls it, with the path-scoped command above.
-5. **Re-lock moved refs.** `gh actions-lock --relock --no-onboard --no-narrow`
-   advances every major tag that moved upstream to its new commit, onboards no
-   workflow, and narrows no tag. Commit the result on its own branch so its diff
-   is read as one change.
+5. **Re-lock moved refs.** [Actions Relock](#the-relock-workflow) reports moved
+   tags every week. `gh actions-lock --relock --no-onboard --no-narrow` advances
+   every major tag that moved upstream to its new commit, onboards no workflow,
+   and narrows no tag. Commit the result on its own branch so its diff is read
+   as one change; with the optional token the workflow opens that pull request
+   itself.
 6. **Check.** `gh actions-lock --verify` exits 0 when every workflow agrees with
    the lockfile. [Actions Merge Checks](#the-verify-workflow) runs the same check
    on every change under `.github/workflows/` or `.github/actions/`.
@@ -54,6 +57,8 @@ not install it, so these procedures run on a maintainer's machine.
 **Bumping `github/gh-actions-lock` itself.** Its version is written in places no
 tool keeps in step: the `uses:` line of
 [`verify-actions-lock/action.yml`](../../.github/actions/verify-actions-lock/action.yml)
+and the constant in its spec, the same `uses:` line of
+[`relock-actions-lock/action.yml`](../../.github/actions/relock-actions-lock/action.yml)
 and the constant in its spec, the install command in the
 [README](../../README.md), the vendor-documented ref in
 [../conventions/security.md](../conventions/security.md), the install command
@@ -91,9 +96,9 @@ Dependabot's `github-actions` updates
 major tag a workflow names. GitHub documents that Dependabot regenerates the
 matching lockfile entry in the same pull request, so its pull request carries
 the lockfile diff to read. Moves within a major tag do not come from Dependabot;
-they arrive by re-locking, which has no counterpart to Dependabot's three-day
-cooldown, so a re-lock that adopts a release published the same week is read
-with that in mind.
+they arrive by re-locking, which [Actions Relock](#the-relock-workflow) prompts
+every week. A re-lock has no counterpart to Dependabot's three-day cooldown, so
+one that adopts a release published the same week is read with that in mind.
 
 The configuration lists `/.github/actions/*` beside `/`, but whether Dependabot
 reads a nested `.github/actions/<name>/action.yml` is unverified. Until a
@@ -128,3 +133,86 @@ It fails when a `uses:` line has no entry, an entry does not match its line, an
 entry is stale, or a locked commit no longer verifies upstream. A tag that moved
 upstream is a warning, not a failure, so it never fails an unrelated pull
 request. The check is advisory: no branch protection makes it required.
+
+## The Relock Workflow
+
+[`actions-relock.yaml`](../../.github/workflows/actions-relock.yaml)
+(**Actions Relock**) notices tags that moved upstream. It runs every Friday at
+17:00 UTC (`cron: '0 17 * * 5'`) and on demand
+(`gh workflow run actions-relock.yaml`). Runs never overlap: a second run waits
+for the first, because two reports seconds apart can open the same issue twice.
+Each of its three jobs runs on `ubuntu-latest`, checks out without keeping a
+credential, and runs one composite action from this repository:
+
+- **Relock Workflow Dependencies** (`relock`, `contents: read`) runs
+  `github/gh-actions-lock@verify/v0.5.1` with
+  `--relock --no-onboard --no-narrow`, fails unless the lockfile is the only
+  file that changed, and uploads the relocked lockfile as an artifact when it
+  changed.
+- **Propose Relock Pull Request** (`propose`, `contents: read`) runs only when
+  the lockfile changed, and only with [the optional token](#the-optional-token)
+  does anything: it commits the relocked lockfile on the branch
+  `actions-relock` and opens or updates one pull request onto `main`. A run on
+  another branch uses `actions-relock-<base key>` and targets that branch.
+- **Report Moved Action Refs** (`report`, `contents: read` and `issues: write`)
+  runs whenever `relock` succeeded, and keeps one issue up to date.
+
+`propose` and `report` run only GitHub's actions and this repository's scripts.
+Neither trusts the artifact: each accepts it only when it equals the checked-out
+lockfile in everything but `commit:` values, and builds its own list of changes
+from the two files.
+
+### How the report issue behaves
+
+- **Moved tags open one issue**, titled "Moved action refs in actions.lock",
+  that lists each moved entry with its old and new commit and a link to the
+  upstream comparison, and says what to do: review the relock pull request, or
+  re-lock by hand as step 5 above sets out. A hidden marker line identifies the
+  issue, so renaming it does not detach it.
+- **A later run with the same moves** rewrites the body silently. **A run with
+  different moves** also comments with the new list, because a body edit
+  notifies nobody.
+- **A run with no moves** comments and closes the issue as completed. After a
+  relock pull request merges, the issue therefore stays open until the next
+  run. A closed issue is never reopened; the next run that finds moves opens a
+  new one.
+- **A rejected lockfile**, one that changed in any way other than its commit
+  values (an added or removed entry, a changed transitive entry keyed by its
+  commit, a new format version), still updates the issue, which then says that
+  the relocked lockfile failed validation and lists no entries, and the run
+  fails. Re-lock by hand and read the whole diff.
+- **A failed proposal**, typically an expired token, is stated in the issue with
+  the manual steps.
+- **A new issue is assigned** to the login in the repository variable
+  `ACTIONS_RELOCK_ASSIGNEE`, or to the repository owner when it is unset. The
+  login is assigned only when GitHub lists it as assignable; otherwise the run
+  warns and leaves the issue unassigned. An update never assigns again, so an
+  unassignment stands.
+- **A run on another branch** reports in its own issue, whose title names that
+  branch.
+
+### The optional token
+
+Without the repository secret `ACTIONS_RELOCK_GITHUB_TOKEN` the workflow only
+reports. `GITHUB_TOKEN` cannot open the pull request itself: GitHub refuses a
+push of a workflow file, the lockfile included, without the `workflows`
+permission, which a job's token never has.
+
+The secret, if created, is a fine-grained personal access token limited to this
+repository with **Contents**, **Pull requests** and **Workflows** set to read
+and write, beside the read-only **Metadata** every such token carries, and
+nothing else. Because `main` has no branch protection, such a
+token could also push to `main`; it reaches only the `propose` job's one script
+step, in a job that runs no third-party action. A pull request it opens starts
+Merge Checks and Actions Merge Checks as one a person pushes does, and its
+lockfile diff is read like any other.
+
+### Schedule and manual runs
+
+GitHub reads the cron in UTC, can delay a scheduled run or drop it at busy
+times, and disables the schedule of a public repository after 60 days without
+repository activity. A manual run is the fallback for each:
+`gh workflow run actions-relock.yaml`, or **Run workflow** on the Actions tab. A
+workflow GitHub has disabled is first re-enabled with
+`gh workflow enable actions-relock.yaml`, which also restores its schedule. A
+scheduled run's failure notice goes to the user who last changed the cron line.
