@@ -130,7 +130,7 @@ git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
   echo "## Before merging"
   echo
   echo "- Read the compare for each entry as [Reading a lockfile diff]($server/$repository/blob/$source_commit/$lockfile_document#$reading_anchor) sets out. An advance of \`anthropics/claude-code-action\` is also read for changes in tool access and publication, and an advance of an action in a job that holds a write token or a secret, such as \`peter-evans/create-pull-request\`, that changes how the action handles that token goes to the maintainer before it merges."
-  echo "- Merge Checks, Actions Merge Checks and Preview Deploy run on this pull request, because a person's token opened it. The moved commits of \`actions/*\` therefore run in Preview Deploy beside the Vercel and Turso credentials before this diff is read; a change to a third-party action does not, because no third-party action runs there."
+  echo "- Merge Checks, Actions Merge Checks and Preview Deploy run on this pull request, because a person's token opened it. Preview Deploy skips its deploy job for this change, but its teardown job runs the moved commits of \`actions/*\` beside \`TURSO_API_TOKEN\` when this pull request closes, merged or not, so read the diff before closing it too."
   echo "- The workflow force-pushes \`${proposal_branch}\` on every run, so the next run replaces this branch and updates this pull request."
 } > "$work_dir/body.md"
 

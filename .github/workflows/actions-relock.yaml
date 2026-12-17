@@ -16,8 +16,8 @@ on:
   workflow_dispatch:
 
 # A second run would race the first one's force-push of the proposal branch, and
-# two reports seconds apart can open the same issue twice, so runs queue rather
-# than overlap or cancel.
+# two reports seconds apart can open the same issue twice, so runs never overlap.
+# At most one run waits; a newer one replaces it.
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false

@@ -139,8 +139,8 @@ request. The check is advisory: no branch protection makes it required.
 [`actions-relock.yaml`](../../.github/workflows/actions-relock.yaml)
 (**Actions Relock**) notices tags that moved upstream. It runs every Friday at
 17:00 UTC (`cron: '0 17 * * 5'`) and on demand
-(`gh workflow run actions-relock.yaml`). Runs never overlap: a second run waits
-for the first, because two reports seconds apart can open the same issue twice.
+(`gh workflow run actions-relock.yaml`). Runs never overlap, because two reports seconds apart can open the same issue
+twice: at most one run waits for the running one, and a newer run replaces it.
 Each of its three jobs runs on `ubuntu-latest`, checks out without keeping a
 credential, and runs one composite action from this repository:
 
@@ -205,9 +205,11 @@ nothing else. Because `main` has no branch protection, such a
 token could also push to `main`; it reaches only the `propose` job's one script
 step, in a job that runs no third-party action. A pull request it opens starts
 Merge Checks, Actions Merge Checks and Preview Deploy as one a person pushes
-does. So the moved commits of `actions/*` run in Preview Deploy beside the
-Vercel and Turso credentials before anyone reads the diff; no third-party action
-runs there. Its lockfile diff is read like any other before it merges.
+does. Preview Deploy skips its deploy job for a change under `.github/` alone,
+but its teardown job runs when the pull request closes, merged or not, with
+`TURSO_API_TOKEN`: closing an unread proposal runs the moved commits of
+`actions/*` beside that credential. No third-party action runs there. Its
+lockfile diff is read like any other before it merges.
 
 ### Schedule and manual runs
 

@@ -38,20 +38,6 @@ ci_notice() {
   _ci_annotate notice "$@"
 }
 
-ci_group() {
-  if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
-    echo "::group::$*"
-  else
-    echo "--- $*"
-  fi
-}
-
-ci_endgroup() {
-  if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
-    echo "::endgroup::"
-  fi
-}
-
 # records name=value for the later steps, appended to the file that the named
 # variable holds under GitHub Actions. a failed write passes the shell's own
 # redirection error through and returns non-zero.

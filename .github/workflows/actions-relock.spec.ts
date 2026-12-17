@@ -105,7 +105,7 @@ function checkoutViolations(workflow: Workflow) {
 // every path in a parsed document whose string value reads a secret
 function secretPaths(value: unknown, path: string): string[] {
 	if (typeof value === "string") {
-		return value.includes("secrets.") ? [`${path}=${value}`] : [];
+		return /\bsecrets\b/.test(value) ? [`${path}=${value}`] : [];
 	}
 	if (value && typeof value === "object") {
 		return Object.entries(value).flatMap(([key, child]) =>

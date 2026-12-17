@@ -65,9 +65,6 @@ expect_stdout $'::error::100%25 done\n::warning::one%0Atwo%0D\n::notice::a%250Ab
 run_snippet 'ci_error "joined" "words"'
 expect_stdout $'::error::joined words\n' 'joined words'
 
-run_snippet 'ci_group "a group"; echo inside; ci_endgroup'
-expect_stdout $'::group::a group\ninside\n::endgroup::\n' 'group'
-
 run_snippet 'ci_set_output key "value with = and spaces"; ci_set_output empty ""; echo "status $?"'
 expect_status 0 'ci_set_output'
 expect_file $'key=value with = and spaces\nempty=\n' "$work_dir/output" 'ci_set_output'
@@ -135,9 +132,6 @@ export "${outside_env[@]}"
 run_snippet 'ci_error "an error"; ci_warning "a warning"; ci_notice "a notice"; ci_error "100% $(printf "x\ny")"'
 expect_status 0 'plain annotations'
 expect_stdout $'error: an error\nwarning: a warning\nnotice: a notice\nerror: 100% x\ny\n' 'plain annotations'
-
-run_snippet 'ci_group "a group"; echo inside; ci_endgroup'
-expect_stdout $'--- a group\ninside\n' 'plain group'
 
 # an output that cannot be recorded fails loudly, naming the key, and writes nothing.
 run_snippet 'ci_set_output head-sha secret-looking-value; echo unreachable'
