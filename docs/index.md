@@ -74,6 +74,9 @@ commands it has — it is the source of truth for the commands.
   per-pull-request preview pipeline, its one-time setup, and its isolation rules.
 - [operations/development-workflow.md](./operations/development-workflow.md) — how
   a unit of work gets delivered here.
+- [operations/workflow-lockfile.md](./operations/workflow-lockfile.md) — the
+  GitHub Actions lockfile: adding, bumping and re-locking a reference, reading a
+  lockfile diff, and the check that verifies it.
 - [operations/dependency-advisories.md](./operations/dependency-advisories.md) —
   the `npm audit` ledger: the current counts, the reachability judgement behind
   anything still open, and why no audit step gates CI.

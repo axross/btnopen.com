@@ -50,7 +50,10 @@ and identifiable [review output](../../REVIEW.md). The comment
 workflow runs from the default branch. Changes to it take effect after merge.
 
 Use the first authorized review after a workflow change merges to verify
-the new settings. Check the Claude GitHub App's installed permissions for
+the new settings. A lockfile change that advances
+`anthropics/claude-code-action` counts as a workflow change, and the job log
+of that review MUST show "Using locked action versions from the workflow's
+lockfile". Check the Claude GitHub App's installed permissions for
 both inline and top-level comments. Confirm the job used the new settings
 and exchanged its OpenID Connect token for an App token. Compare the
 commands and actual posts with the approved assignment. Verify each intended

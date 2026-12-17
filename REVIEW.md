@@ -121,7 +121,11 @@ only; internal self-review triage still flags these findings.
   run, the Playwright e2e run, and the e2e scenario-coverage gate
   (`node e2e/check-scenario-coverage.mjs`, which fails a `must`-priority row in
   `e2e/scenarios.md` that has no passing asserting test) in the Check and Deploy
-  workflow ([`check-and-deploy.yaml`](.github/workflows/check-and-deploy.yaml)).
+  workflow ([`check-and-deploy.yaml`](.github/workflows/check-and-deploy.yaml)),
+  and the workflow lockfile check (`gh actions-lock --verify`) in the Actions
+  Merge Checks workflow
+  ([`actions-merge-checks.yaml`](.github/workflows/actions-merge-checks.yaml)),
+  which runs only on changes under `.github/workflows/` or `.github/actions/`.
 - Lockfiles and generated files (including Playwright snapshot files under
   `e2e/**/__snapshots__/`, which CI regenerates).
 

@@ -12,7 +12,7 @@ document records the runners, paths, and naming this repository uses.
 
 | Surface | This project |
 | --- | --- |
-| Unit tests | Vitest, colocated `*.spec.ts`, run with `npm run test:unit` |
+| Unit tests | Vitest, colocated `*.spec.ts` (workflows and composite actions under `.github/` included), run with `npm run test:unit` |
 | End-to-end tests | Playwright under `e2e/`, run with `npm run test:e2e` |
 | Scenario-coverage gate | `npm run coverage:scenarios` |
 | Type check | `tsc --noEmit`, run with `npm run typecheck` |

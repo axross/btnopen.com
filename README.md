@@ -35,6 +35,9 @@ fallback for other locales.
 - **npm** `>=10`.
 - **Bash** and **jq** on `PATH` for `npm run test:unit`. The Claude review
   tests run the workflow’s target check against synthetic pull request data.
+- The **GitHub CLI** with the lockfile extension, only to change a GitHub
+  Actions reference:
+  `gh extension install github/gh-actions-lock --pin v0.5.1`.
 
 ### Setup
 
@@ -76,6 +79,9 @@ contributors and agents alike. `package.json` pins Node.js `>=24.0.0` and npm
 | `npm run coverage:scenarios` | Runs the e2e suite, then enforces the scenario-coverage gate. | When a change adds or alters a user journey in `e2e/scenarios.md`. |
 | `npx payload generate:importmap` | Regenerates `app/(payload)/admin/importMap.js` from the resolved Payload config. Invoked directly rather than through an npm script. | After adding or upgrading a Payload plugin, storage adapter, or custom admin component. |
 | `npx payload generate:types` | Regenerates `payload/types.ts` from the resolved Payload config. Invoked directly rather than through an npm script. | After changing a Payload collection, global, or field. |
+| `gh actions-lock --no-narrow <workflow path>...` | Records in `.github/workflows/actions.lock` the commit each action reference of the named workflows resolves to, keeping their major tags. | After adding or changing a `uses:` line under `.github/workflows/` or `.github/actions/`; see [docs/operations/workflow-lockfile.md](docs/operations/workflow-lockfile.md). |
+| `gh actions-lock --relock --no-onboard --no-narrow` | Advances every major tag that moved upstream to its new commit in the lockfile. | When re-locking moved tags, on its own branch. |
+| `gh actions-lock --verify` | Checks that every workflow agrees with the lockfile. CI runs it as **Actions Merge Checks** on changes under `.github/`. | After any change under `.github/workflows/` or `.github/actions/`. |
 | `npm run migrate:status` | Shows the Payload migration status. | When investigating migration drift. |
 | `npm run migrate:create` | Creates a migration after a schema change. | Immediately after changing a Payload collection schema. |
 | `npm run migrate:up` | Applies pending migrations to the selected database. | Locally, before testing a schema change. |
@@ -83,7 +89,9 @@ contributors and agents alike. `package.json` pins Node.js `>=24.0.0` and npm
 `npm run lint`, `npm run typecheck`, `npm run test:unit`,
 `node scripts/check-docs.mjs`, and the **Payload Artifacts** drift check are the
 five checks CI gates a merge on; the e2e suite and its scenario-coverage gate
-run after merge, on `main`.
+run after merge, on `main`. A change under `.github/workflows/` or
+`.github/actions/` also runs `gh actions-lock --verify` as **Actions Merge
+Checks**, which no branch protection makes required.
 Never edit an already-applied migration file — create a new one instead. If a
 required command cannot be run, say so — naming the command, the reason, and the
 residual risk — rather than presenting the change as fully verified.

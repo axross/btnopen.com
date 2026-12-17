@@ -1,5 +1,6 @@
 ---
-status: accepted
+status: superseded
+superseded_by: 2026-12-17-lock-actions-with-major-tags-and-a-lockfile.md
 ---
 
 # Use a release tag for the Claude review Action
