@@ -207,8 +207,8 @@ step, in a job that runs no third-party action. A pull request it opens starts
 Merge Checks, Actions Merge Checks and Preview Deploy as one a person pushes
 does. Preview Deploy skips its deploy job for a change under `.github/` alone,
 but its teardown job runs when the pull request closes, merged or not, with
-`TURSO_API_TOKEN`: closing an unread proposal runs the moved commits of
-`actions/*` beside that credential. No third-party action runs there. Its
+`TURSO_API_TOKEN` and a token that can write issues and pull requests: closing
+an unread proposal runs the moved commits of `actions/*` beside them. No third-party action runs there. Its
 lockfile diff is read like any other before it merges.
 
 ### Schedule and manual runs

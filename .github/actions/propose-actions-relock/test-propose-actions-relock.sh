@@ -12,7 +12,9 @@ set -euo pipefail
 # fails, an unreadable default branch and a missing input fail, and a missing
 # token is a notice, the output outcome=no-token and exit 0. each run records
 # its outputs (outcome, and pull-request when a pull request was opened or
-# updated). the token never reaches an argument or the remote URL. needs bash,
+# updated). the token never reaches an argument or the remote URL. the empty
+# credential.helper that clears the runner's other helpers is not exercised: git
+# calls no helper for the local origin. needs bash,
 # Git, awk, join and cksum; the macOS tools serve as well as GNU coreutils.
 scripts_dir="$(cd -- "$(dirname "$0")" && pwd)"
 script="$scripts_dir/propose-actions-relock.sh"

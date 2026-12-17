@@ -568,6 +568,12 @@ GH_ASSIGN_TAKES=no run_report
 test "$status" -eq 0
 test "$(issue_field 40 '.assignees | length')" -eq 0
 grep -qF '::warning::Issue #40 is unassigned: GitHub did not add example.' "$work_dir/log"
+# a response login that only contains the requested one is not a match.
+reset_state
+GH_RESPONSE_LOGIN=example-bot run_report
+test "$status" -eq 0
+grep -qF '::warning::Issue #40 is unassigned: GitHub did not add example.' "$work_dir/log"
+refute grep -qF '::notice::Assigned issue #40' "$work_dir/log"
 # logins compare case-insensitively in the response.
 reset_state
 ASSIGNEE=OctoCat GH_RESPONSE_LOGIN=octocat run_report

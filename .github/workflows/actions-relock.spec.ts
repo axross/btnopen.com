@@ -9,6 +9,9 @@ interface Step {
 }
 
 interface Job {
+	if?: string;
+	needs?: string | string[];
+	outputs?: Record<string, string>;
 	permissions?: Record<string, string>;
 	steps?: Step[];
 }
@@ -72,6 +75,7 @@ const proposeAction = "$/.github/actions/propose-actions-relock";
 const firstPartyJobs = ["propose", "report"];
 const firstPartyUses = /^actions\/[^/@]+@|^\$\/\.github\/actions\//;
 const missingPath = /^missing /;
+const secretsReference = /\bsecrets\b/;
 
 function permissionViolations(
 	workflow: Workflow,
@@ -105,7 +109,7 @@ function checkoutViolations(workflow: Workflow) {
 // every path in a parsed document whose string value reads a secret
 function secretPaths(value: unknown, path: string): string[] {
 	if (typeof value === "string") {
-		return /\bsecrets\b/.test(value) ? [`${path}=${value}`] : [];
+		return secretsReference.test(value) ? [`${path}=${value}`] : [];
 	}
 	if (value && typeof value === "object") {
 		return Object.entries(value).flatMap(([key, child]) =>
@@ -183,6 +187,34 @@ describe("the lockfile workflows", () => {
 
 	it("runs only actions/* and this repository's composites in the jobs that hold a write token or the secret", () => {
 		expect(thirdPartyViolations(relock)).toEqual([]);
+	});
+
+	it("chains propose and report to the relock job's outputs", () => {
+		const { relock: relockJob, propose, report } = relock.jobs;
+		const reportInputs = report.steps?.find((step) =>
+			step.uses?.startsWith("$/.github/actions/report-actions-relock"),
+		)?.with;
+
+		expect(relockJob.outputs).toEqual({
+			changed: expression("steps.relock.outputs.changed"),
+		});
+		expect(propose.needs).toBe("relock");
+		expect(propose.if).toBe("needs.relock.outputs.changed == 'true'");
+		expect(propose.outputs).toEqual({
+			outcome: expression("steps.propose.outputs.outcome"),
+			"pull-request": expression("steps.propose.outputs.pull-request"),
+		});
+		expect(report.needs).toEqual(["relock", "propose"]);
+		expect(report.if).toBe(
+			expression("!cancelled() && needs.relock.result == 'success'"),
+		);
+		expect(reportInputs).toEqual({
+			changed: expression("needs.relock.outputs.changed"),
+			"propose-result": expression("needs.propose.result"),
+			"propose-outcome": expression("needs.propose.outputs.outcome"),
+			"propose-pull-request": expression("needs.propose.outputs.pull-request"),
+			assignee: expression("vars.ACTIONS_RELOCK_ASSIGNEE"),
+		});
 	});
 });
 

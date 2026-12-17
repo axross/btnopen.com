@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-// the slowest shell test took about 25 seconds locally
+// the same ceiling as the composites' shell tests, which are far slower
 const shellTestTimeout = 120_000;
 
 // runs a shell test without the GitHub Actions variables of the job that runs
