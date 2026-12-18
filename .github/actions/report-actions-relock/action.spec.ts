@@ -43,7 +43,10 @@ const headingMarks = /^#+/;
 const notInAnchor = /[^\w\- ]/g;
 const tokenOrSecret = /token|secret/i;
 const tokenVariable = "GH_TOKEN";
-const earlyExitGrep = /\|\s*grep\s+-[a-zA-Z]*q/;
+const pipeSegment = /\|/;
+const leadingCommand = /^(?:command\s+)?grep\s+/;
+// an option that makes grep stop at its first match: -q, -m, --quiet, --silent, --max-count
+const earlyExitOption = /^(?:-[a-zA-Z]*[qm]|--(?:quiet|silent|max-count))/;
 
 const { load } = createRequire(import.meta.url)("js-yaml");
 
@@ -156,15 +159,37 @@ const calls = callers.flatMap((workflow) =>
 	),
 );
 
-const testScriptText = readFileSync(
-	new URL("./test-report-actions-relock.sh", import.meta.url),
-	"utf8",
-);
+// whether a pipe in the line feeds a grep given an early-exit option before
+// its pattern
+function pipesIntoEarlyExitGrep(line: string) {
+	return line
+		.split(pipeSegment)
+		.slice(1)
+		.some((segment) => {
+			const command = segment.trim();
+			if (!leadingCommand.test(command)) {
+				return false;
+			}
+			const options: string[] = [];
+			for (const word of command
+				.replace(leadingCommand, "")
+				.split(whitespace)) {
+				if (word === "-e" || !word.startsWith("-")) {
+					break;
+				}
+				options.push(word);
+			}
+			return options.some((option) => earlyExitOption.test(option));
+		});
+}
+
+const testScript = new URL("./test-report-actions-relock.sh", import.meta.url);
+const testScriptText = readFileSync(testScript, "utf8");
 
 describe("report-actions-relock", () => {
 	it("pipes into no grep that stops reading at its first match", () => {
 		const earlyExits = [scriptText, testScriptText].flatMap((source) =>
-			source.split("\n").filter((line) => earlyExitGrep.test(line)),
+			source.split("\n").filter(pipesIntoEarlyExitGrep),
 		);
 
 		expect(earlyExits).toEqual([]);
@@ -262,9 +287,7 @@ describe("report-actions-relock", () => {
 	it(
 		"passes its shell test",
 		() => {
-			const result = runShellTest(
-				new URL("./test-report-actions-relock.sh", import.meta.url),
-			);
+			const result = runShellTest(testScript);
 
 			expect(result.status, `${result.stdout}${result.stderr}`).toBe(0);
 		},
