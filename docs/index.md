@@ -76,7 +76,8 @@ commands it has — it is the source of truth for the commands.
   a unit of work gets delivered here.
 - [operations/workflow-lockfile.md](./operations/workflow-lockfile.md) — the
   GitHub Actions lockfile: adding, bumping and re-locking a reference, reading a
-  lockfile diff, and the check that verifies it.
+  lockfile diff, the check that verifies it, and the weekly relock that reports
+  moved tags.
 - [operations/dependency-advisories.md](./operations/dependency-advisories.md) —
   the `npm audit` ledger: the current counts, the reachability judgement behind
   anything still open, and why no audit step gates CI.

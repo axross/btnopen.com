@@ -33,8 +33,11 @@ fallback for other locales.
   it works; [mise](https://mise.jdx.dev) is optional and will pick the right
   version automatically if you use it.
 - **npm** `>=10`.
-- **Bash** and **jq** on `PATH` for `npm run test:unit`. The Claude review
-  tests run the workflow’s target check against synthetic pull request data.
+- **Bash**, **git**, **jq**, **awk**, **join**, **cksum**, and **shasum** or
+  **sha256sum** on `PATH` for `npm run test:unit`. The Claude review tests run
+  the workflow’s target check against synthetic pull request data, and the
+  relock tests run the shell tests under `.github/`; macOS's own tools serve as
+  well as GNU coreutils.
 - The **GitHub CLI** with the lockfile extension, only to change or verify
   anything under `.github/workflows/` or `.github/actions/`:
   `gh extension install github/gh-actions-lock --pin v0.5.1`.
@@ -81,6 +84,7 @@ contributors and agents alike. `package.json` pins Node.js `>=24.0.0` and npm
 | `npx payload generate:types` | Regenerates `payload/types.ts` from the resolved Payload config. Invoked directly rather than through an npm script. | After changing a Payload collection, global, or field. |
 | `gh actions-lock --no-narrow <workflow path>...` | Records in `.github/workflows/actions.lock` the commit each action reference of the named workflows resolves to, keeping their major tags. | After adding or changing a `uses:` line under `.github/workflows/` or `.github/actions/`; see [docs/operations/workflow-lockfile.md](docs/operations/workflow-lockfile.md). |
 | `gh actions-lock --relock --no-onboard --no-narrow` | Advances every major tag that moved upstream to its new commit in the lockfile. | When re-locking moved tags, on its own branch. |
+| `gh workflow run actions-relock.yaml` | Dispatches **Actions Relock** on `main`, which reports moved tags in an issue. | When the weekly scheduled run was skipped, or to check moved tags before Friday; see [docs/operations/workflow-lockfile.md](docs/operations/workflow-lockfile.md#the-relock-workflow). |
 | `gh actions-lock --verify` | Checks that every workflow agrees with the lockfile. CI runs it as **Actions Merge Checks** on changes under `.github/workflows/` or `.github/actions/`. | After any change under `.github/workflows/` or `.github/actions/`. |
 | `npm run migrate:status` | Shows the Payload migration status. | When investigating migration drift. |
 | `npm run migrate:create` | Creates a migration after a schema change. | Immediately after changing a Payload collection schema. |

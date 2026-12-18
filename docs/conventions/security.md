@@ -275,8 +275,13 @@ production deploy, which makes that token, rather than any deployment credential
 the escalation worth closing. `anthropics/claude-code-action` runs in
 `claude-review.yaml` beside `CLAUDE_CODE_OAUTH_TOKEN` and
 `CLAUDE_OTEL_EXPORTER_OTLP_HEADERS`. `github/gh-actions-lock` runs in
-`actions-merge-checks.yaml`'s `verify` job, which holds only `contents: read`
-and a checkout that keeps no credential. No third-party action shares a job with
+`actions-merge-checks.yaml`'s `verify` job and `actions-relock.yaml`'s `relock`
+job, each of which holds only `contents: read` and a checkout that keeps no
+credential. The relock workflow's write access sits in the jobs that run only
+GitHub's actions and this repository's scripts: `report` holds `issues: write`,
+and `propose` is the only job that reads the optional
+`ACTIONS_RELOCK_GITHUB_TOKEN`, which reaches one script step. A spec beside the
+workflow asserts this wiring. No third-party action shares a job with
 `VERCEL_TOKEN`, `LIBSQL_PAYLOAD_TURSO_AUTH_TOKEN`,
 `BLOB_PAYLOAD_READ_WRITE_TOKEN`, or `TURSO_API_TOKEN`: every job holding those
 runs `actions/*` exclusively, and that separation is worth preserving on its own.

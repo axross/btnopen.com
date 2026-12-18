@@ -12,7 +12,7 @@ document records the runners, paths, and naming this repository uses.
 
 | Surface | This project |
 | --- | --- |
-| Unit tests | Vitest, colocated `*.spec.ts` (workflows and composite actions under `.github/` included), run with `npm run test:unit` |
+| Unit tests | Vitest, colocated `*.spec.ts` (workflows, composite actions and scripts under `.github/` included), run with `npm run test:unit` |
 | End-to-end tests | Playwright under `e2e/`, run with `npm run test:e2e` |
 | Scenario-coverage gate | `npm run coverage:scenarios` |
 | Type check | `tsc --noEmit`, run with `npm run typecheck` |
@@ -52,6 +52,16 @@ scenarios call, and such a helper MUST throw on a broken precondition instead.
 Biome's `noMisplacedAssertion` recognizes a `vitest` import where it did not
 recognize `@jest/globals`, so an asserting helper that passed lint under Jest now
 fails `npm run lint`.
+
+A shell script under `.github/` keeps its shell test beside it, as
+`test-<script>.sh`, and the colocated spec of its composite action (or, under
+`.github/scripts/`, a spec named after the script) MUST run that test with
+`bash`, so `npm run test:unit` covers it. The spec asserts exit status 0,
+passes the test's output as the assertion message so a failure shows it, gives
+the scenario a 120-second timeout, and runs the test without the calling job's
+`GITHUB_*`, `RUNNER_*`, `GH_*` and `ACTIONS_*` variables, which the test sets
+for itself. The shell tools these
+tests need are listed in the [README](../../README.md)'s prerequisites.
 
 Integration or e2e coverage SHOULD be preferred when confidence depends on
 Next.js or Payload runtime wiring, browser behaviour, rendering, providers,
