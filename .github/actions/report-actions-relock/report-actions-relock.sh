@@ -148,7 +148,8 @@ assign_new_issue() {
     ci_warning "Issue #$number is unassigned: adding $login failed."
     return 0
   fi
-  if printf '%s\n' "$assigned" | tr '[:upper:]' '[:lower:]' | grep -qxF "$(printf '%s' "$login" | tr '[:upper:]' '[:lower:]')"; then
+  # grep reads a here-string, never a pipe: under pipefail, a grep that stops at its first match can fail the writer with SIGPIPE.
+  if grep -qxF "$(printf '%s' "$login" | tr '[:upper:]' '[:lower:]')" <<<"$(printf '%s\n' "$assigned" | tr '[:upper:]' '[:lower:]')"; then
     ci_notice "Assigned issue #$number to $login."
   else
     ci_warning "Issue #$number is unassigned: GitHub did not add $login."

@@ -43,6 +43,8 @@ const headingMarks = /^#+/;
 const notInAnchor = /[^\w\- ]/g;
 const tokenOrSecret = /token|secret/i;
 const tokenVariable = "GH_TOKEN";
+// a pipe into grep, which under pipefail can fail its writer with SIGPIPE
+const pipedGrep = /\|\s*(?:command\s+)?grep\b/;
 
 const { load } = createRequire(import.meta.url)("js-yaml");
 
@@ -155,7 +157,18 @@ const calls = callers.flatMap((workflow) =>
 	),
 );
 
+const testScript = new URL("./test-report-actions-relock.sh", import.meta.url);
+const testScriptText = readFileSync(testScript, "utf8");
+
 describe("report-actions-relock", () => {
+	it("feeds grep from a here-string, never a pipe", () => {
+		const pipedGreps = [scriptText, testScriptText].flatMap((source) =>
+			source.split("\n").filter((line) => pipedGrep.test(line)),
+		);
+
+		expect(pipedGreps).toEqual([]);
+	});
+
 	it("downloads the artifact that the relock composite uploads, only when something changed", () => {
 		expect(action.runs.steps.map((candidate) => candidate.name)).toEqual([
 			"Download Relock Result",
@@ -248,9 +261,7 @@ describe("report-actions-relock", () => {
 	it(
 		"passes its shell test",
 		() => {
-			const result = runShellTest(
-				new URL("./test-report-actions-relock.sh", import.meta.url),
-			);
+			const result = runShellTest(testScript);
 
 			expect(result.status, `${result.stdout}${result.stderr}`).toBe(0);
 		},
