@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# every grep fed by a pipe reads to the end (`>/dev/null`, never -q): under
-# pipefail, one that stops at the first match fails the writer with SIGPIPE at
-# random.
+# grep reads a here-string (`<<<`), never a pipe: under pipefail, a grep that
+# stops at its first match fails the writer with SIGPIPE at random, and whether
+# it stops early depends on the grep and its options.
 
 # exercises report-actions-relock.sh under
 # GITHUB_ACTIONS=true with a stateful `gh` stand-in that keeps issues, comments
@@ -40,7 +40,7 @@ refute() {
 
 # refute_in <text> <needle>: fails the test when the text holds the needle.
 refute_in() {
-  if printf '%s\n' "$1" | grep -F -e "$2" >/dev/null; then
+  if grep -qF -e "$2" <<<"$1"; then
     echo "Unexpectedly found '$2' in: $1" >&2
     exit 1
   fi
@@ -252,12 +252,12 @@ test "$(issue_field 40 '.assignees[0].login')" = example
 body=$(issue_field 40 .body)
 test "$(printf '%s\n' "$body" | sed -n 1p)" = "$(marker "$main_key")"
 test "$(printf '%s\n' "$body" | sed -n 2p)" = "<!-- actions-relock-entries sha256=$digest_checkout -->"
-printf '%s\n' "$body" | grep -xF -e "$checkout_change" >/dev/null
+grep -qxF -e "$checkout_change" <<<"$body"
 refute_in "$body" 'forged line'
-printf '%s\n' "$body" | grep -F "[run]($run_url)" >/dev/null
-printf '%s\n' "$body" | grep -F "https://github.com/example/repo/blob/$GITHUB_SHA/docs/operations/workflow-lockfile.md#reading-a-lockfile-diff" >/dev/null
-printf '%s\n' "$body" | grep -F 'gh actions-lock --relock --no-onboard --no-narrow' >/dev/null
-printf '%s\n' "$body" | grep -F 'put notes in comments' >/dev/null
+grep -qF "[run]($run_url)" <<<"$body"
+grep -qF "https://github.com/example/repo/blob/$GITHUB_SHA/docs/operations/workflow-lockfile.md#reading-a-lockfile-diff" <<<"$body"
+grep -qF 'gh actions-lock --relock --no-onboard --no-narrow' <<<"$body"
+grep -qF 'put notes in comments' <<<"$body"
 test "$(comment_count)" -eq 0
 grep -qF '::notice::Opened issue #40 for main.' "$work_dir/log"
 grep -qF '::notice::Assigned issue #40 to example.' "$work_dir/log"
@@ -265,11 +265,11 @@ grep -qF '::notice::Assigned issue #40 to example.' "$work_dir/log"
 refute grep -qF "$token" "$GH_CALLS" "$work_dir/log"
 
 # the calls: the default branch from the API, a GET lookup with the full path, then the creation, the assignee check and the assignment.
-sed -n 1p "$GH_CALLS" | grep -xF 'api repos/example/repo --jq .default_branch' >/dev/null
-sed -n 2p "$GH_CALLS" | grep -F 'api --method GET --paginate repos/example/repo/issues?state=open&creator=github-actions[bot]&per_page=100 --jq ' >/dev/null
-sed -n 3p "$GH_CALLS" | grep -E '^api --method POST repos/example/repo/issues -f title=Moved action refs in actions.lock -F body=@.*\.md --jq \.number$' >/dev/null
-sed -n 4p "$GH_CALLS" | grep -xF 'api --method GET repos/example/repo/assignees/example --silent' >/dev/null
-sed -n 5p "$GH_CALLS" | grep -xF 'api --method POST repos/example/repo/issues/40/assignees -f assignees[]=example --jq .assignees[].login' >/dev/null
+grep -qxF 'api repos/example/repo --jq .default_branch' <<<"$(sed -n 1p "$GH_CALLS")"
+grep -qF 'api --method GET --paginate repos/example/repo/issues?state=open&creator=github-actions[bot]&per_page=100 --jq ' <<<"$(sed -n 2p "$GH_CALLS")"
+grep -qE '^api --method POST repos/example/repo/issues -f title=Moved action refs in actions.lock -F body=@.*\.md --jq \.number$' <<<"$(sed -n 3p "$GH_CALLS")"
+grep -qxF 'api --method GET repos/example/repo/assignees/example --silent' <<<"$(sed -n 4p "$GH_CALLS")"
+grep -qxF 'api --method POST repos/example/repo/issues/40/assignees -f assignees[]=example --jq .assignees[].login' <<<"$(sed -n 5p "$GH_CALLS")"
 test "$(wc -l < "$GH_CALLS" | tr -d ' ')" -eq 5
 # every REST path is the full repos/<owner>/<name>/... form, never the {repo} placeholder (which `gh` expands to the bare name).
 refute grep -qF '{repo}' "$GH_CALLS"
@@ -284,7 +284,7 @@ test "$(issue_field 40 .body)" = "$before_body"
 test "$(comment_count)" -eq 0
 grep -qF '::notice::Updated issue #40 for main.' "$work_dir/log"
 grep -qxF 'api --method GET repos/example/repo/issues/40 --jq .body // ""' "$GH_CALLS"
-write_calls | grep -E '^api --method PATCH repos/example/repo/issues/40 -F body=@.*\.md$' >/dev/null
+grep -qE '^api --method PATCH repos/example/repo/issues/40 -F body=@.*\.md$' <<<"$(write_calls)"
 test "$(write_calls | wc -l | tr -d ' ')" -eq 1
 refute grep -q 'assignees' "$GH_CALLS"
 # a person's unassignment stands: the update never assigns again.
@@ -302,10 +302,10 @@ test "$(issue_field 40 .body | sed -n 2p)" = "<!-- actions-relock-entries sha256
 test "$(comment_count)" -eq 1
 comment=$(jq -r '.[0].body' "$GH_STATE/comments.json")
 test "$(jq -r '.[0].number' "$GH_STATE/comments.json")" -eq 40
-printf '%s\n' "$comment" | grep -xF -e "$checkout_change" >/dev/null
-printf '%s\n' "$comment" | grep -xF -e "$filter_change" >/dev/null
-printf '%s\n' "$comment" | grep -F "[this run]($run_url)" >/dev/null
-write_calls | grep -E '^api --method POST repos/example/repo/issues/40/comments -F body=@.*\.md$' >/dev/null
+grep -qxF -e "$checkout_change" <<<"$comment"
+grep -qxF -e "$filter_change" <<<"$comment"
+grep -qF "[this run]($run_url)" <<<"$comment"
+grep -qE '^api --method POST repos/example/repo/issues/40/comments -F body=@.*\.md$' <<<"$(write_calls)"
 # the same set again adds no second comment.
 run_report
 test "$status" -eq 0
@@ -317,8 +317,8 @@ test "$status" -eq 0
 test "$(issue_field 40 .state)" = closed
 test "$(issue_field 40 .state_reason)" = completed
 test "$(comment_count)" -eq 2
-jq -r '.[1].body' "$GH_STATE/comments.json" | grep -F 'No action ref has moved' >/dev/null
-write_calls | grep -xF 'api --method PATCH repos/example/repo/issues/40 -f state=closed -f state_reason=completed' >/dev/null
+grep -qF 'No action ref has moved' <<<"$(jq -r '.[1].body' "$GH_STATE/comments.json")"
+grep -qxF 'api --method PATCH repos/example/repo/issues/40 -f state=closed -f state_reason=completed' <<<"$(write_calls)"
 grep -qF '::notice::Closed issue #40: no action ref has moved.' "$work_dir/log"
 # a closed issue is not found: the next run with drift opens a new one.
 lockfile_text "$commit_b" "$filter_a" > "$downloaded/actions.lock"
@@ -344,7 +344,7 @@ seed_issue 31 "$issue_title" "$(marker "other-99")"$'\n'"another base"
 run_report
 test "$status" -eq 0
 test "$(issue_count)" -eq 3
-printf '%s\n' "$(issue_field 30 .body)" | grep -F -e "$checkout_change" >/dev/null
+grep -qF -e "$checkout_change" <<<"$(issue_field 30 .body)"
 test "$(issue_field 12 .body | tail -n 1)" = 'old one'
 test "$(issue_field 31 .body | tail -n 1)" = 'another base'
 test "$(comment_count)" -eq 1
@@ -398,7 +398,7 @@ run_report
 test "$status" -eq 0
 test "$(issue_count)" -eq 4
 test "$(issue_field 50 .title)" = 'Renamed by a person'
-printf '%s\n' "$(issue_field 50 .body)" | grep -F -e "$checkout_change" >/dev/null
+grep -qF -e "$checkout_change" <<<"$(issue_field 50 .body)"
 test "$(issue_field 51 .body)" = "quoted: $(marker "$main_key")"
 test "$(issue_field 52 .body)" = "$(marker "$main_key")"
 # a pull request in the list is never taken for the issue, even with the marker in its body.
@@ -465,7 +465,7 @@ for outcome in opened updated; do
   reset_state
   PROPOSE_RESULT=success PROPOSE_OUTCOME=$outcome PROPOSE_PULL_REQUEST=$pull_request run_report
   test "$status" -eq 0
-  what_to_do | grep -F "The workflow $outcome a relock pull request: $pull_request" >/dev/null
+  grep -qF "The workflow $outcome a relock pull request: $pull_request" <<<"$(what_to_do)"
   refute_in "$(what_to_do)" 'gh actions-lock --relock'
 done
 # an unrecognised URL is not linked: another host, another repository, a suffix, a bare number, an empty one.
@@ -473,8 +473,8 @@ for url in https://evil.example/example/repo/pull/77 https://github.com/example/
   reset_state
   PROPOSE_RESULT=success PROPOSE_OUTCOME=opened PROPOSE_PULL_REQUEST=$url run_report
   test "$status" -eq 0
-  what_to_do | grep -F 'not one this report recognises' >/dev/null
-  what_to_do | grep -F 'gh actions-lock --relock --no-onboard --no-narrow' >/dev/null
+  grep -qF 'not one this report recognises' <<<"$(what_to_do)"
+  grep -qF 'gh actions-lock --relock --no-onboard --no-narrow' <<<"$(what_to_do)"
   if [ -n "$url" ]; then refute_in "$(issue_field 40 .body)" "pull request: $url"; fi
   case "$url" in */*) refute_in "$(issue_field 40 .body)" "$url" ;; esac
 done
@@ -482,17 +482,17 @@ done
 reset_state
 PROPOSE_RESULT=failure PROPOSE_OUTCOME=opened PROPOSE_PULL_REQUEST=$pull_request run_report
 test "$status" -eq 0
-what_to_do | grep -F 'tried to open a relock pull request and failed' >/dev/null
-what_to_do | grep -F 'ACTIONS_RELOCK_GITHUB_TOKEN' >/dev/null
-what_to_do | grep -F "https://github.com/example/repo/blob/$GITHUB_SHA/docs/operations/workflow-lockfile.md#the-optional-token" >/dev/null
-what_to_do | grep -F 'gh actions-lock --relock --no-onboard --no-narrow' >/dev/null
+grep -qF 'tried to open a relock pull request and failed' <<<"$(what_to_do)"
+grep -qF 'ACTIONS_RELOCK_GITHUB_TOKEN' <<<"$(what_to_do)"
+grep -qF "https://github.com/example/repo/blob/$GITHUB_SHA/docs/operations/workflow-lockfile.md#the-optional-token" <<<"$(what_to_do)"
+grep -qF 'gh actions-lock --relock --no-onboard --no-narrow' <<<"$(what_to_do)"
 refute_in "$(what_to_do)" "$pull_request"
 # no token, nothing to propose, a skipped proposal and any other value give the local steps and no pull request.
 for outcome in no-token nothing '' something-else; do
   reset_state
   PROPOSE_RESULT=success PROPOSE_OUTCOME=$outcome PROPOSE_PULL_REQUEST=$pull_request run_report
   test "$status" -eq 0
-  what_to_do | grep -F 'gh actions-lock --relock --no-onboard --no-narrow' >/dev/null
+  grep -qF 'gh actions-lock --relock --no-onboard --no-narrow' <<<"$(what_to_do)"
   refute_in "$(what_to_do)" "$pull_request"
   refute_in "$(what_to_do)" 'failed'
 done
@@ -519,11 +519,11 @@ for case_name in 'a changed key' 'a stray line' 'a missing file' 'an empty file'
   test "$(issue_count)" -eq 1 || { echo "no issue for: $case_name" >&2; exit 1; }
   body=$(issue_field 40 .body)
   test "$(printf '%s\n' "$body" | sed -n 1p)" = "$(marker "$main_key")"
-  printf '%s\n' "$body" | grep -F 'The relock changed `actions.lock`, but the relocked lockfile failed validation' >/dev/null
-  printf '%s\n' "$body" | grep -xF '## Relocked lockfile failed validation' >/dev/null
+  grep -qF 'The relock changed `actions.lock`, but the relocked lockfile failed validation' <<<"$body"
+  grep -qxF '## Relocked lockfile failed validation' <<<"$body"
   refute_in "$body" '## Moved action refs'
   refute_in "$body" 'found a moved ref'
-  printf '%s\n' "$body" | grep -F 'gh actions-lock --relock --no-onboard --no-narrow' >/dev/null
+  grep -qF 'gh actions-lock --relock --no-onboard --no-narrow' <<<"$body"
   refute_in "$body" 'actions-relock-entries'
   test "$(comment_count)" -eq 0
   grep -qF '::error::The relocked lockfile failed validation' "$work_dir/log"

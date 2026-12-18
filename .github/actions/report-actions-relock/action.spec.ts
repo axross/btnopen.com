@@ -43,10 +43,8 @@ const headingMarks = /^#+/;
 const notInAnchor = /[^\w\- ]/g;
 const tokenOrSecret = /token|secret/i;
 const tokenVariable = "GH_TOKEN";
-const pipeSegment = /\|/;
-const leadingCommand = /^(?:command\s+)?grep\s+/;
-// an option that makes grep stop at its first match: -q, -m, --quiet, --silent, --max-count
-const earlyExitOption = /^(?:-[a-zA-Z]*[qm]|--(?:quiet|silent|max-count))/;
+// a pipe into grep, which under pipefail can fail its writer with SIGPIPE
+const pipedGrep = /\|\s*(?:command\s+)?grep\b/;
 
 const { load } = createRequire(import.meta.url)("js-yaml");
 
@@ -159,40 +157,16 @@ const calls = callers.flatMap((workflow) =>
 	),
 );
 
-// whether a pipe in the line feeds a grep given an early-exit option before
-// its pattern
-function pipesIntoEarlyExitGrep(line: string) {
-	return line
-		.split(pipeSegment)
-		.slice(1)
-		.some((segment) => {
-			const command = segment.trim();
-			if (!leadingCommand.test(command)) {
-				return false;
-			}
-			const options: string[] = [];
-			for (const word of command
-				.replace(leadingCommand, "")
-				.split(whitespace)) {
-				if (word === "-e" || !word.startsWith("-")) {
-					break;
-				}
-				options.push(word);
-			}
-			return options.some((option) => earlyExitOption.test(option));
-		});
-}
-
 const testScript = new URL("./test-report-actions-relock.sh", import.meta.url);
 const testScriptText = readFileSync(testScript, "utf8");
 
 describe("report-actions-relock", () => {
-	it("pipes into no grep that stops reading at its first match", () => {
-		const earlyExits = [scriptText, testScriptText].flatMap((source) =>
-			source.split("\n").filter(pipesIntoEarlyExitGrep),
+	it("feeds grep from a here-string, never a pipe", () => {
+		const pipedGreps = [scriptText, testScriptText].flatMap((source) =>
+			source.split("\n").filter((line) => pipedGrep.test(line)),
 		);
 
-		expect(earlyExits).toEqual([]);
+		expect(pipedGreps).toEqual([]);
 	});
 
 	it("downloads the artifact that the relock composite uploads, only when something changed", () => {
