@@ -43,6 +43,7 @@ const headingMarks = /^#+/;
 const notInAnchor = /[^\w\- ]/g;
 const tokenOrSecret = /token|secret/i;
 const tokenVariable = "GH_TOKEN";
+const earlyExitGrep = /\|\s*grep\s+-[a-zA-Z]*q/;
 
 const { load } = createRequire(import.meta.url)("js-yaml");
 
@@ -155,7 +156,20 @@ const calls = callers.flatMap((workflow) =>
 	),
 );
 
+const testScriptText = readFileSync(
+	new URL("./test-report-actions-relock.sh", import.meta.url),
+	"utf8",
+);
+
 describe("report-actions-relock", () => {
+	it("pipes into no grep that stops reading at its first match", () => {
+		const earlyExits = [scriptText, testScriptText].flatMap((source) =>
+			source.split("\n").filter((line) => earlyExitGrep.test(line)),
+		);
+
+		expect(earlyExits).toEqual([]);
+	});
+
 	it("downloads the artifact that the relock composite uploads, only when something changed", () => {
 		expect(action.runs.steps.map((candidate) => candidate.name)).toEqual([
 			"Download Relock Result",
